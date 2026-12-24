@@ -231,7 +231,6 @@ export function GlobeHero({
             className="gh-eyebrow gh-reveal"
             style={{ "--delay": "40ms" }}
           >
-            <span className="gh-eyebrow__dot" />
             HackMatch — Campus Teammate Finder
           </p>
 
@@ -350,11 +349,9 @@ export function GlobeHero({
             {/* Top Bar: Live Status & Directory Count */}
             <div className="gh-events-topbar">
               <div className="gh-live-beacon-pill">
-                <span className="gh-live-beacon" />
                 <span className="gh-live-beacon-text">Current Hackathons</span>
               </div>
               <div className="gh-events-counter-pill">
-                <span className="gh-counter-dot" />
                 <span className="gh-counter-text">{totalCount} Active Events</span>
               </div>
             </div>
@@ -370,11 +367,9 @@ export function GlobeHero({
               <div className="gh-featured-block">
                 <div className="gh-featured-status-row">
                   <span className="gh-tag-mode">
-                    <span className="gh-tag-mode-dot" />
                     {activeHackathon.mode}
                   </span>
                   <span className="gh-tag-countdown">
-                    <span className="gh-countdown-icon">⚡</span>
                     <span className="gh-countdown-label">{countdownDisplay.label}</span>
                     <span className="gh-countdown-time">{countdownDisplay.time}</span>
                   </span>
@@ -470,7 +465,6 @@ export function GlobeHero({
                       aria-label={`Preview ${item.title}`}
                     >
                       <div className="gh-queue-item-left">
-                        <span className="gh-queue-dot" />
                         <div className="gh-queue-item-info">
                           <span className="gh-queue-item-title">{item.title}</span>
                           <span className="gh-queue-item-sub">{item.organizer ? item.organizer.split('•')[0].trim() : ''}</span>

@@ -81,6 +81,22 @@ export const isAllowedAvatarPublicId = (pubId, userId) => {
   return true;
 };
 
+/**
+ * Validates that a user-provided external URL uses a safe scheme (http: or https:)
+ * Blocks javascript:, data:, vbscript:, and malformed URLs to prevent XSS.
+ */
+export const isSafeExternalUrl = (url) => {
+  if (!url || typeof url !== 'string') return true;
+  const trimmed = url.trim();
+  if (trimmed === '') return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 export default {
   escapeRegex,
   safeRegex,
@@ -88,4 +104,5 @@ export default {
   isValidObjectId,
   getJwtSecret,
   isAllowedAvatarPublicId,
+  isSafeExternalUrl,
 };

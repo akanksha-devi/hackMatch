@@ -36,10 +36,10 @@ export const createResponse = async (req, res) => {
 
     // CROSS-COLLEGE SECURITY CHECK:
     // Student can only apply to requests belonging to their OWN college
-    const userColId = (req.user.collegeId?._id || req.user.collegeId).toString();
-    const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId).toString();
+    const userColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+    const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId)?.toString();
 
-    if (userColId !== reqColId) {
+    if (!userColId || !reqColId || userColId !== reqColId) {
       return res.status(403).json({
         success: false,
         message: 'Access Denied: You cannot apply to team requests from another college institution.',
@@ -201,8 +201,15 @@ export const updateResponseStatus = async (req, res) => {
       });
     }
 
+    if (!response.teamRequest) {
+      return res.status(404).json({
+        success: false,
+        message: 'Associated team request no longer exists.',
+      });
+    }
+
     // Verify current user is the owner of the team request
-    const isOwner = response.teamRequest.postedBy.toString() === req.user._id.toString();
+    const isOwner = response.teamRequest.postedBy?.toString() === req.user._id.toString();
     const isSuperAdmin = req.user.role === 'superAdmin';
 
     if (!isOwner && !isSuperAdmin) {

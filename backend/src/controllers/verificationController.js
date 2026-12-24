@@ -2,6 +2,7 @@ import ExperienceVerification from '../models/ExperienceVerification.js';
 import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
 import { createVerificationNotification } from '../services/notificationService.js';
+import { isSafeExternalUrl } from '../utils/sanitize.js';
 
 /**
  * @route   POST /api/experience-verifications
@@ -26,10 +27,31 @@ export const submitVerification = async (req, res) => {
       });
     }
 
-    if (!description || description.trim().length < 10) {
+    if (typeof description !== 'string' || description.trim().length < 10) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a detailed description of your experience (at least 10 characters).',
+      });
+    }
+
+    const cleanGithubUrl = typeof githubUrl === 'string' ? githubUrl.trim() : '';
+    const cleanPortfolioUrl = typeof portfolioUrl === 'string' ? portfolioUrl.trim() : '';
+    const cleanProjectLinks = Array.isArray(projectLinks)
+      ? projectLinks.filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim())
+      : [];
+    const cleanCertLinks = Array.isArray(certificationLinks)
+      ? certificationLinks.filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim())
+      : [];
+
+    if (
+      !isSafeExternalUrl(cleanGithubUrl) ||
+      !isSafeExternalUrl(cleanPortfolioUrl) ||
+      !cleanProjectLinks.every(isSafeExternalUrl) ||
+      !cleanCertLinks.every(isSafeExternalUrl)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'All submitted evidence URLs must be valid http:// or https:// links.',
       });
     }
 
@@ -58,10 +80,10 @@ export const submitVerification = async (req, res) => {
       user: req.user._id,
       collegeId,
       requestedLevel,
-      githubUrl: (githubUrl || '').trim(),
-      portfolioUrl: (portfolioUrl || '').trim(),
-      projectLinks: Array.isArray(projectLinks) ? projectLinks.filter(Boolean) : [],
-      certificationLinks: Array.isArray(certificationLinks) ? certificationLinks.filter(Boolean) : [],
+      githubUrl: cleanGithubUrl,
+      portfolioUrl: cleanPortfolioUrl,
+      projectLinks: cleanProjectLinks,
+      certificationLinks: cleanCertLinks,
       description: description.trim(),
       status: 'Pending',
     });
@@ -181,12 +203,19 @@ export const getAdminVerifications = async (req, res) => {
 export const reviewVerification = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, reviewNote } = req.body;
+    const { status, reviewNote, approvedLevel } = req.body;
 
     if (!status || !['Verified', 'Rejected'].includes(status)) {
       return res.status(400).json({
         success: false,
         message: 'Status must be either "Verified" or "Rejected".',
+      });
+    }
+
+    if (approvedLevel !== undefined && !['Beginner', 'Intermediate', 'Advanced'].includes(approvedLevel)) {
+      return res.status(400).json({
+        success: false,
+        message: 'approvedLevel must be Beginner, Intermediate, or Advanced.',
       });
     }
 
@@ -201,10 +230,10 @@ export const reviewVerification = async (req, res) => {
     // STRICT COLLEGE ISOLATION CHECK:
     // If College Admin, ensure target verification belongs to their college
     if (req.user.role !== 'superAdmin') {
-      const adminCollegeId = (req.user.collegeId?._id || req.user.collegeId).toString();
-      const targetCollegeId = verification.collegeId.toString();
+      const adminCollegeId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+      const targetCollegeId = verification.collegeId?.toString();
 
-      if (adminCollegeId !== targetCollegeId) {
+      if (!adminCollegeId || !targetCollegeId || adminCollegeId !== targetCollegeId) {
         return res.status(403).json({
           success: false,
           message: 'Access Denied: You cannot review verifications for another college institution.',
@@ -212,8 +241,12 @@ export const reviewVerification = async (req, res) => {
       }
     }
 
+    const finalApprovedLevel = status === 'Verified' ? (approvedLevel || verification.requestedLevel) : null;
+    const levelAdjusted = Boolean(finalApprovedLevel && finalApprovedLevel !== verification.requestedLevel);
+
     // Update verification record
     verification.status = status;
+    verification.approvedLevel = finalApprovedLevel;
     verification.reviewNote = (reviewNote || '').trim();
     verification.reviewedBy = req.user._id;
     verification.reviewedAt = new Date();
@@ -226,7 +259,7 @@ export const reviewVerification = async (req, res) => {
     };
 
     if (status === 'Verified') {
-      userUpdate.experienceLevel = verification.requestedLevel;
+      userUpdate.experienceLevel = finalApprovedLevel;
       userUpdate.experienceVerifiedAt = new Date();
       userUpdate.experienceVerifiedBy = req.user._id;
     }
@@ -251,6 +284,8 @@ export const reviewVerification = async (req, res) => {
       details: {
         studentId: verification.user,
         requestedLevel: verification.requestedLevel,
+        approvedLevel: finalApprovedLevel,
+        levelAdjusted,
         status,
         reviewNote: reviewNote || '',
       },
@@ -258,13 +293,18 @@ export const reviewVerification = async (req, res) => {
 
     // Notify the student about review outcome
     try {
+      const effectiveNote =
+        levelAdjusted && status === 'Verified'
+          ? `Approved at ${finalApprovedLevel} (adjusted from requested ${verification.requestedLevel}).${reviewNote ? ` ${reviewNote.trim()}` : ''}`
+          : reviewNote || '';
+
       await createVerificationNotification({
         recipient: verification.user,
         actor: req.user._id,
         collegeId: verification.collegeId,
         type: status === 'Verified' ? 'VERIFICATION_APPROVED' : 'VERIFICATION_REJECTED',
-        requestedLevel: verification.requestedLevel,
-        reviewNote: reviewNote || '',
+        requestedLevel: finalApprovedLevel || verification.requestedLevel,
+        reviewNote: effectiveNote,
         verificationId: verification._id,
       });
     } catch (notifErr) {

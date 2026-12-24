@@ -71,10 +71,11 @@ export const AdminStudents = () => {
   };
 
   const filteredStudents = students.filter((s) => {
+    const term = searchTerm.toLowerCase();
     const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.skills && s.skills.some((sk) => sk.toLowerCase().includes(searchTerm.toLowerCase())));
+      (s.name || '').toLowerCase().includes(term) ||
+      (s.email || '').toLowerCase().includes(term) ||
+      (s.skills && s.skills.some((sk) => sk.toLowerCase().includes(term)));
 
     return matchesSearch;
   });

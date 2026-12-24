@@ -20,11 +20,13 @@ import { UserCard } from '../components/UserCard';
 import { SkillChip } from '../components/SkillChip';
 import { SpatialButton, SpatialCard, SpatialPanel } from '../components/spatial';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../hooks/useAuth';
 import { GlobeHero } from '../components/home/GlobeHero';
 
 export const Home = () => {
   const navigate = useNavigate();
   const { theme } = useTheme();
+  const { isAuthenticated } = useAuth();
   const isLight = theme === 'light';
   const [hackathons, setHackathons] = useState([]);
   const [totalHackathons, setTotalHackathons] = useState(0);
@@ -36,8 +38,12 @@ export const Home = () => {
       try {
         const [hRes, trRes, uRes] = await Promise.all([
           apiService.getHackathons().catch(() => ({ hackathons: [] })),
-          apiService.getTeamRequests().catch(() => ({ teamRequests: [] })),
-          apiService.getUsers().catch(() => ({ users: [] })),
+          isAuthenticated
+            ? apiService.getTeamRequests().catch(() => ({ teamRequests: [] }))
+            : Promise.resolve({ teamRequests: [] }),
+          isAuthenticated
+            ? apiService.getUsers().catch(() => ({ users: [] }))
+            : Promise.resolve({ users: [] }),
         ]);
 
         if (hRes.hackathons) {
@@ -51,7 +57,7 @@ export const Home = () => {
       }
     };
     fetchHomeData();
-  }, []);
+  }, [isAuthenticated]);
 
   const POPULAR_SKILLS = ["React", "Python", "AI", "Solidity", "UI/UX", "Node.js", "PyTorch", "TypeScript"];
 
@@ -66,7 +72,7 @@ export const Home = () => {
 
       {/* Popular Skill Pills preview */}
       <div className={`pt-2 pb-2 flex items-center justify-center gap-2 flex-wrap text-xs ${isLight ? 'text-slate-600' : 'text-gray-400'}`}>
-        <span className={`font-semibold ${isLight ? 'text-slate-500' : 'text-gray-500'} mr-2`}>Top Skills Needed:</span>
+        <span className={`font-semibold mr-2 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>Top Skills Needed:</span>
         {POPULAR_SKILLS.map((s) => (
           <Link key={s} to={`/users?skill=${s}`}>
             <SkillChip skill={s} variant="default" size="sm" />
@@ -131,7 +137,7 @@ export const Home = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {hackathons.map((h) => (
             <HackathonCard key={h._id || h.id} hackathon={h} />
           ))}
@@ -150,13 +156,15 @@ export const Home = () => {
           </div>
           <Link
             to="/post-request"
-            className="text-xs sm:text-sm font-semibold text-cyan-600 hover:text-cyan-700 flex items-center gap-1.5"
+            className={`text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+              isLight ? 'text-cyan-700 hover:text-cyan-900' : 'text-cyan-400 hover:text-cyan-300'
+            }`}
           >
             Post a Request <PlusCircle className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {teamRequests.map((req) => (
             <TeamRequestCard key={req._id || req.id} request={req} />
           ))}
@@ -175,13 +183,15 @@ export const Home = () => {
           </div>
           <Link
             to="/users"
-            className="text-xs sm:text-sm font-semibold text-purple-600 hover:text-purple-700 flex items-center gap-1.5"
+            className={`text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+              isLight ? 'text-purple-700 hover:text-purple-900' : 'text-purple-400 hover:text-purple-300'
+            }`}
           >
             Browse All Developers <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {users.map((u) => (
             <UserCard key={u._id || u.id} user={u} />
           ))}
@@ -201,19 +211,19 @@ export const Home = () => {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4">
               <div className="space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-500 font-bold flex items-center justify-center text-sm border border-indigo-500/30">1</div>
+                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center text-sm border border-indigo-500/35">1</div>
                 <h4 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'} text-base`}>Post Your Need</h4>
                 <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-gray-400'} leading-relaxed`}>Select a hackathon and specify exact skills required (e.g. React + PyTorch).</p>
               </div>
 
               <div className="space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-500 font-bold flex items-center justify-center text-sm border border-cyan-500/30">2</div>
+                <div className="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 font-bold flex items-center justify-center text-sm border border-cyan-500/35">2</div>
                 <h4 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'} text-base`}>Smart Skill Ranking</h4>
                 <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-gray-400'} leading-relaxed`}>Our algorithm ranks developers by skill overlap % and experience level.</p>
               </div>
 
               <div className="space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-500 font-bold flex items-center justify-center text-sm border border-emerald-500/30">3</div>
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center text-sm border border-emerald-500/35">3</div>
                 <h4 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'} text-base`}>Match & Win</h4>
                 <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-gray-400'} leading-relaxed`}>Send responses, accept team requests, and build winning projects together.</p>
               </div>

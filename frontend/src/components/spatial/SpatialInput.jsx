@@ -66,7 +66,7 @@ export const SpatialInput = React.forwardRef(({
 
       <div className="relative w-full">
         {Icon && (
-          <div className={`absolute inset-y-0 left-0 ${size === 'sm' ? 'pl-2.5' : 'pl-3'} flex items-center pointer-events-none text-slate-400 dark:text-gray-500`}>
+          <div className={`absolute inset-y-0 left-0 z-10 ${size === 'sm' ? 'pl-2.5' : 'pl-3'} flex items-center pointer-events-none text-slate-400 dark:text-gray-500`}>
             <Icon className={`${size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} aria-hidden="true" />
           </div>
         )}
@@ -90,7 +90,7 @@ export const SpatialInput = React.forwardRef(({
             onClick={resolvedOnAction}
             disabled={disabled}
             aria-label={actionLabel}
-            className={`absolute inset-y-0 right-0 ${size === 'sm' ? 'pr-2.5' : 'pr-3'} flex items-center text-slate-400 dark:text-gray-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer ${FOCUS.ring} rounded-md`}
+            className={`absolute inset-y-0 right-0 z-10 ${size === 'sm' ? 'pr-2.5' : 'pr-3'} flex items-center text-slate-400 dark:text-gray-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer ${FOCUS.ring} rounded-md`}
           >
             <ResolvedActionIcon className={`${size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} aria-hidden="true" />
           </button>

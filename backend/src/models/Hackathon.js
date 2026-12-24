@@ -62,9 +62,23 @@ const hackathonSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Active', 'Inactive'],
+      enum: ['Pending', 'Active', 'Inactive', 'Rejected'],
       default: 'Active',
       index: true,
+    },
+    reviewNote: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
     },
     // External Data Sync metadata
     source: {

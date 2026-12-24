@@ -19,7 +19,7 @@ export const SpatialTabs = React.forwardRef(({
   const tabRefs = useRef([]);
 
   const containerClasses = {
-    segmented: `p-1 inline-flex items-center gap-1 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md backdrop-saturate-140 border border-slate-200/80 dark:border-white/10 shadow-sm ${RADIUS.control} overflow-x-auto max-w-full scrollbar-none`,
+    segmented: `p-1 flex sm:inline-flex flex-wrap sm:flex-nowrap items-center gap-1 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md backdrop-saturate-140 border border-slate-200/80 dark:border-white/10 shadow-sm ${RADIUS.control} max-w-full`,
     pill: 'inline-flex items-center gap-2 flex-wrap overflow-x-auto max-w-full scrollbar-none',
     underline: 'inline-flex items-center gap-6 border-b border-slate-200 dark:border-white/10 overflow-x-auto max-w-full scrollbar-none',
   }[variant] || '';

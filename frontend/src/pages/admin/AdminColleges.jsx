@@ -232,7 +232,7 @@ export const AdminColleges = () => {
 
   const filteredColleges = colleges.filter(
     (c) =>
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (c.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (c.code && c.code.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (c.emailDomain && c.emailDomain.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -282,7 +282,7 @@ export const AdminColleges = () => {
           </div>
         ) : filteredColleges.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[860px] text-left text-xs">
               <thead>
                 <tr className={`border-b ${isLight ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-gray-800 bg-gray-950/40 text-gray-400'}`}>
                   <th className="py-3.5 px-6 font-semibold">Campus Name</th>
@@ -344,33 +344,35 @@ export const AdminColleges = () => {
                       <td className="py-4 px-4">
                         <StatusBadge status={col.status} size="sm" />
                       </td>
-                      <td className="py-4 px-6 text-right space-x-2">
-                        <SpatialButton
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => openManageAdmins(col)}
-                          icon={Shield}
-                        >
-                          Manage Admins
-                        </SpatialButton>
-                        <SpatialButton
-                          variant="primary"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedCollegeForAdmin(col);
-                            setShowAdminModal(true);
-                          }}
-                          icon={Plus}
-                        >
-                          Add Admin
-                        </SpatialButton>
-                        <SpatialButton
-                          variant={isActive ? 'danger' : 'outline'}
-                          size="sm"
-                          onClick={() => handleToggleStatus(colId)}
-                        >
-                          {isActive ? 'Deactivate' : 'Activate'}
-                        </SpatialButton>
+                      <td className="py-4 px-6 text-right">
+                        <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                          <SpatialButton
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => openManageAdmins(col)}
+                            icon={Shield}
+                          >
+                            Manage Admins
+                          </SpatialButton>
+                          <SpatialButton
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedCollegeForAdmin(col);
+                              setShowAdminModal(true);
+                            }}
+                            icon={Plus}
+                          >
+                            Add Admin
+                          </SpatialButton>
+                          <SpatialButton
+                            variant={isActive ? 'danger' : 'outline'}
+                            size="sm"
+                            onClick={() => handleToggleStatus(colId)}
+                          >
+                            {isActive ? 'Deactivate' : 'Activate'}
+                          </SpatialButton>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -403,7 +405,11 @@ export const AdminColleges = () => {
             }`}>
               <ShieldAlert className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
               <div>
-                <h4 className={`font-bold ${isLight ? 'text-red-900' : 'text-red-200'}`}>Action Blocked: Last Admin Protection</h4>
+                <h4 className={`font-bold ${isLight ? 'text-red-900' : 'text-red-200'}`}>
+                  {manageAdminError.includes('only active administrator')
+                    ? 'Action Blocked: Last Admin Protection'
+                    : 'Administrator Action Failed'}
+                </h4>
                 <p className="mt-0.5">{manageAdminError}</p>
               </div>
             </div>

@@ -19,6 +19,11 @@ const experienceVerificationSchema = new mongoose.Schema(
       enum: ['Beginner', 'Intermediate', 'Advanced'],
       required: [true, 'Requested experience level is required'],
     },
+    approvedLevel: {
+      type: String,
+      enum: ['Beginner', 'Intermediate', 'Advanced'],
+      default: null,
+    },
     status: {
       type: String,
       enum: ['Pending', 'Verified', 'Rejected'],

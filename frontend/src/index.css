@@ -587,7 +587,7 @@ nav, aside, main, .glass-panel {
   color: #0f172a;
 }
 
-.light .text-white:not(.btn-glow):not([class*="bg-indigo"]):not([class*="bg-violet"]):not([class*="bg-gradient"]):not([class*="bg-cyan"]):not([class*="bg-emerald"]):not([class*="bg-red"]):not([class*="bg-amber"]):not([class*="bg-blue"]):not([class*="badge"]) {
+.light .text-white:not(.btn-glow):not([class*="bg-indigo"]):not([class*="bg-violet"]):not([class*="bg-gradient"]):not([class*="bg-cyan"]):not([class*="bg-emerald"]):not([class*="bg-red"]):not([class*="bg-rose"]):not([class*="bg-purple"]):not([class*="bg-amber"]):not([class*="bg-blue"]):not([class*="badge"]) {
   color: #0f172a;
 }
 

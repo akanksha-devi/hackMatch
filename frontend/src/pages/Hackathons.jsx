@@ -88,13 +88,15 @@ export const Hackathons = () => {
     return matchesSearch && matchesMode && matchesTag;
   });
 
+  const todayStr = new Date().toISOString().split('T')[0];
+
   const handleCreateHackathon = async (e) => {
     e.preventDefault();
     setCreateSubmitting(true);
     const tagsArray = newTagsInput.split(',').map((t) => t.trim()).filter(Boolean);
 
     try {
-      await apiService.createHackathon({
+      const res = await apiService.createHackathon({
         title: newTitle,
         organizer: newOrganizer,
         mode: newMode,
@@ -110,7 +112,17 @@ export const Hackathons = () => {
       setShowCreateModal(false);
       setNewTitle('');
       setNewOrganizer('');
+      setNewMode('Online');
+      setNewLocation('');
+      setNewStartDate('');
+      setNewEndDate('');
+      setNewRegistrationDeadline('');
+      setNewRegistrationLink('');
+      setNewTagsInput('AI, Web Dev');
       setNewDescription('');
+      if (res?.message) {
+        alert(res.message);
+      }
       await loadHackathons();
     } catch (err) {
       alert(err.response?.data?.message || 'Error creating hackathon');
@@ -211,13 +223,18 @@ export const Hackathons = () => {
                     label={filteredHackathons[0].isExternal ? `Feed: ${filteredHackathons[0].source || 'Curated'}` : 'Campus Official'}
                     size="sm"
                   />
-                  {filteredHackathons[0].registrationDeadline && (
-                    <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${
-                      isLight ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
-                    }`}>
-                      Register Soon
-                    </span>
-                  )}
+                  {filteredHackathons[0].registrationDeadline && (() => {
+                    const isClosed = new Date(filteredHackathons[0].registrationDeadline) < new Date();
+                    return (
+                      <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+                        isClosed
+                          ? isLight ? 'bg-rose-100 text-rose-800' : 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
+                          : isLight ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
+                      }`}>
+                        {isClosed ? 'Registration Closed' : 'Register Soon'}
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
@@ -289,7 +306,7 @@ export const Hackathons = () => {
             <SpatialInput
               id="hackathons-search"
               icon={Search}
-              placeholder="Search hackathons by name, organizer, location, or topic..."
+              placeholder="Search hackathons..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               clearable
@@ -329,7 +346,7 @@ export const Hackathons = () => {
         </SpatialPanel>
 
         {/* Tag Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs max-w-full">
+        <div className="flex flex-wrap items-center gap-2 pb-1 text-xs max-w-full">
           <span className={`${isLight ? 'text-slate-500' : 'text-gray-400'} font-semibold shrink-0`}>Filter Tag:</span>
           {ALL_TAGS.map((tag) => (
             <FilterChip
@@ -397,7 +414,7 @@ export const Hackathons = () => {
               loading={createSubmitting}
               variant="primary"
             >
-              Publish Hackathon
+              Submit for Approval
             </SpatialButton>
           </>
         }
@@ -453,6 +470,7 @@ export const Hackathons = () => {
               <SpatialDatePicker
                 label="Start Date"
                 value={newStartDate}
+                minDate={todayStr}
                 onChange={(e) => setNewStartDate(e.target.value)}
                 placeholder="Select start date"
               />
@@ -461,7 +479,7 @@ export const Hackathons = () => {
               <SpatialDatePicker
                 label="End Date"
                 value={newEndDate}
-                minDate={newStartDate}
+                minDate={newStartDate || todayStr}
                 onChange={(e) => setNewEndDate(e.target.value)}
                 placeholder="Select end date"
               />
@@ -473,6 +491,7 @@ export const Hackathons = () => {
               <SpatialDatePicker
                 label="Registration Deadline"
                 value={newRegistrationDeadline}
+                minDate={todayStr}
                 maxDate={newStartDate || undefined}
                 onChange={(e) => setNewRegistrationDeadline(e.target.value)}
                 placeholder="Select deadline"

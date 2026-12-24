@@ -13,9 +13,13 @@ import { requireSuperAdmin } from '../middleware/roleMiddleware.js';
 const router = express.Router();
 
 // Optional auth: allows superAdmins to see all, while unauthenticated/students see active
+// Falls back gracefully to public active colleges if a stale/expired token is sent
 const optionalProtect = async (req, res, next) => {
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    return protect(req, res, next);
+    const fakeRes = {
+      status: () => ({ json: () => next() }),
+    };
+    return protect(req, fakeRes, next);
   }
   next();
 };

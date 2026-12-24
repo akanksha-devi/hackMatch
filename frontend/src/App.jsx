@@ -27,7 +27,6 @@ import { Notifications } from './pages/Notifications';
 
 // Admin Pages
 import { AdminLayout } from './pages/admin/AdminLayout';
-import { AdminLogin } from './pages/admin/AdminLogin';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminColleges } from './pages/admin/AdminColleges';
 import { AdminStudents } from './pages/admin/AdminStudents';
@@ -72,7 +71,7 @@ export default function App() {
             <Routes>
 
           {/* ================= ADMIN ROUTES ================= */}
-          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
           <Route
             path="/admin"
@@ -164,6 +163,10 @@ export default function App() {
             }
           />
           <Route
+            path="/edit-profile"
+            element={<Navigate to="/profile/edit" replace />}
+          />
+          <Route
             path="/post-request"
             element={
               <ProtectedRoute>
@@ -197,7 +200,7 @@ export default function App() {
             path="*"
             element={
               <div className="py-24 text-center space-y-4">
-                <h2 className="text-4xl font-extrabold text-white">404 - Page Not Found</h2>
+                <h2 className="text-4xl font-extrabold text-slate-900 dark:text-white">404 - Page Not Found</h2>
                 <p className="text-sm text-gray-400">
                   The page you're looking for doesn't exist or has been moved.
                 </p>

@@ -27,6 +27,8 @@ export const AdminTeamRequests = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     loadRequests();
@@ -51,18 +53,30 @@ export const AdminTeamRequests = () => {
 
   const handleToggleStatus = async (requestId, currentStatus) => {
     const nextStatus = currentStatus === 'Open' ? 'Closed' : 'Open';
+    setFeedback(null);
+    setUpdatingId(requestId);
     try {
       await apiService.updateTeamRequest(requestId, { status: nextStatus });
+      setFeedback({
+        type: 'success',
+        text: `Team request ${nextStatus === 'Closed' ? 'closed' : 'reopened'} and the student has been notified.`,
+      });
       await loadRequests();
     } catch (err) {
-      alert(err.response?.data?.message || 'Error updating status');
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Error updating request status',
+      });
+    } finally {
+      setUpdatingId(null);
     }
   };
 
   const filtered = requests.filter((r) => {
-    const titleMatch = r.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const hackathonMatch = r.hackathon?.title?.toLowerCase().includes(searchTerm.toLowerCase());
-    const posterMatch = r.postedBy?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const term = searchTerm.toLowerCase();
+    const titleMatch = (r.title || '').toLowerCase().includes(term);
+    const hackathonMatch = r.hackathon?.title?.toLowerCase().includes(term);
+    const posterMatch = r.postedBy?.name?.toLowerCase().includes(term);
     return titleMatch || hackathonMatch || posterMatch;
   });
 
@@ -90,6 +104,37 @@ export const AdminTeamRequests = () => {
           Total Requests: <strong className={isLight ? 'text-slate-900' : 'text-white'}>{requests.length}</strong>
         </div>
       </div>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+            feedback.type === 'success'
+              ? isLight
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : isLight
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          <span className="flex items-center gap-2 font-medium">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" />
+            )}
+            {feedback.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="text-[11px] opacity-70 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <SpatialPanel padding="compact" className="flex flex-col md:flex-row items-center gap-3">
@@ -199,6 +244,8 @@ export const AdminTeamRequests = () => {
                         <SpatialButton
                           variant={isOpen ? 'danger' : 'outline'}
                           size="sm"
+                          isLoading={updatingId === reqId}
+                          disabled={updatingId === reqId}
                           onClick={() => handleToggleStatus(reqId, req.status)}
                         >
                           {isOpen ? 'Close Post' : 'Reopen'}

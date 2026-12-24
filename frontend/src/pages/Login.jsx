@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
-import { Zap, Mail, Lock, AlertCircle, ArrowRight, UserCheck } from 'lucide-react';
+import { Zap, Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import { SpatialCard, SpatialButton, SpatialInput } from '../components/spatial';
 
 export const Login = () => {
@@ -11,7 +11,7 @@ export const Login = () => {
   const isLight = resolvedTheme === 'light';
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/dashboard';
+  const requestedPath = location.state?.from?.pathname;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,20 +24,21 @@ export const Login = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const loggedUser = await login(email, password);
+      const isAdminRole = loggedUser?.role === 'superAdmin' || loggedUser?.role === 'collegeAdmin';
+
+      if (isAdminRole) {
+        const destination = requestedPath && requestedPath.startsWith('/admin') ? requestedPath : '/admin';
+        navigate(destination, { replace: true });
+      } else {
+        const destination = requestedPath && !requestedPath.startsWith('/admin') ? requestedPath : '/dashboard';
+        navigate(destination, { replace: true });
+      }
     } catch (err) {
       setError(err.message || 'Failed to sign in. Check your credentials.');
     } finally {
       setLoading(false);
     }
-  };
-
-  // Instant fill for demo accounts
-  const fillDemoAccount = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError('');
   };
 
   return (
@@ -49,46 +50,11 @@ export const Login = () => {
           <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/20">
             <Zap className="w-6 h-6 fill-current" />
           </div>
-          <h2 className={`text-3xl font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>Welcome Back</h2>
-          <p className={`text-sm ${isLight ? 'text-slate-600' : 'text-gray-400'}`}>Log in to manage your hackathon teams & responses</p>
-        </div>
-
-        {/* Demo Account Fill Bar */}
-        <SpatialCard elevation="flat" padding="compact" className="space-y-2">
-          <p className={`text-xs font-semibold ${isLight ? 'text-slate-700' : 'text-gray-400'} flex items-center gap-1.5`}>
-            <UserCheck className="w-4 h-4 text-cyan-400" />
-            Quick Demo Accounts (Click to Fill):
+          <h2 className={`text-3xl font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>Sign in to HackMatch</h2>
+          <p className={`text-sm ${isLight ? 'text-slate-600' : 'text-gray-400'}`}>
+            One unified sign-in for students, campus admins, and super admins
           </p>
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <SpatialButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fillDemoAccount('alex@example.com', 'password123')}
-              className="text-left truncate font-semibold"
-            >
-              Alex (Full-Stack)
-            </SpatialButton>
-            <SpatialButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fillDemoAccount('priya@example.com', 'password123')}
-              className="text-left truncate font-semibold"
-            >
-              Priya (AI Eng)
-            </SpatialButton>
-            <SpatialButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fillDemoAccount('sophia@example.com', 'password123')}
-              className="text-left truncate font-semibold"
-            >
-              Sophia (UI/UX)
-            </SpatialButton>
-          </div>
-        </SpatialCard>
+        </div>
 
         {/* Login Form */}
         <SpatialCard as="form" onSubmit={handleSubmit} elevation="floating" padding="large" className="space-y-5">
@@ -105,10 +71,11 @@ export const Login = () => {
               id="login-email"
               type="email"
               required
+              autoComplete="email"
               icon={Mail}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="alex@example.com"
+              placeholder="you@college.edu"
             />
           </div>
 
@@ -118,6 +85,7 @@ export const Login = () => {
               id="login-password"
               type="password"
               required
+              autoComplete="current-password"
               icon={Lock}
               value={password}
               onChange={(e) => setPassword(e.target.value)}

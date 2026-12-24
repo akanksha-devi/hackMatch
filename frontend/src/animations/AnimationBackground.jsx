@@ -198,6 +198,8 @@ export const AnimationBackground = ({
   const [deviceProfile, setDeviceProfile] = useState(getDeviceProfile);
   const [systemReducedMotion, setSystemReducedMotion] = useState(false);
 
+  const shouldDelegate = !isRoot && animCtx?.isRegistered && Boolean(scene);
+
   // If used inside a page while an AnimationProvider is active, delegate scene to the root canvas
   useEffect(() => {
     if (scene && animCtx?.setScene && !isRoot) {
@@ -205,38 +207,34 @@ export const AnimationBackground = ({
     }
   }, [scene, animCtx, isRoot]);
 
-  // If this is a child call inside an existing provider, return null so no duplicate canvas is mounted
-  if (!isRoot && animCtx?.isRegistered && scene) {
-    return null;
-  }
-
   // 1. Detect WebGL support on mount
   useEffect(() => {
+    if (shouldDelegate) return;
     setWebGLSupported(checkWebGLSupport());
-  }, []);
+  }, [shouldDelegate]);
 
   // 2. Detect Reduced Motion preferences
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (shouldDelegate || typeof window === 'undefined') return;
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     setSystemReducedMotion(mediaQuery.matches);
 
     const handler = (e) => setSystemReducedMotion(e.matches);
     mediaQuery.addEventListener('change', handler);
     return () => mediaQuery.removeEventListener('change', handler);
-  }, []);
+  }, [shouldDelegate]);
 
   // 3. Responsive resize handler for device profile scaling
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (shouldDelegate || typeof window === 'undefined') return;
     const handleResize = () => setDeviceProfile(getDeviceProfile());
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [shouldDelegate]);
 
   // 4. Global window pointer tracking for seamless spatial parallax
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (shouldDelegate || typeof window === 'undefined') return;
     const handlePointerMove = (e) => {
       window.__hackmatchCursor = {
         x: (e.clientX / window.innerWidth) * 2 - 1,
@@ -245,7 +243,7 @@ export const AnimationBackground = ({
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, []);
+  }, [shouldDelegate]);
 
   const reducedMotion = forcedReducedMotion !== undefined ? forcedReducedMotion : systemReducedMotion;
 
@@ -259,6 +257,11 @@ export const AnimationBackground = ({
     }
     return getSceneForRoute(location?.pathname || '/');
   }, [animCtx?.scene, scene, location?.pathname]);
+
+  // If this is a child call inside an existing provider, return null so no duplicate canvas is mounted
+  if (shouldDelegate) {
+    return null;
+  }
 
   // Dynamic opacity based on theme & animation context
   const effectiveOpacity = opacity !== undefined ? opacity : (animCtx?.opacity !== undefined ? animCtx.opacity : (resolvedTheme === 'light' ? 0.9 : 0.9));

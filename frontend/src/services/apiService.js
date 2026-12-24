@@ -50,6 +50,10 @@ export const apiService = {
     const res = await axiosInstance.post('/hackathons', data);
     return res.data;
   },
+  reviewHackathon: async (id, data) => {
+    const res = await axiosInstance.patch(`/hackathons/${id}/review`, data);
+    return res.data;
+  },
 
   // === Team Requests & Smart Matching ===
   getTeamRequests: async (params = {}) => {
@@ -140,14 +144,39 @@ export const apiService = {
         avatarPublicId: cloudData.public_id,
       };
     } else {
-      // Fallback: convert file to localized base64 data URL for demo & offline reliability
+      // Fallback: resize & compress on canvas so base64 always fits well under the 1MB backend body limit
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => {
-          resolve({
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 400;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.82);
+            resolve({
+              avatarUrl: compressed,
+              avatarPublicId: signatureData.publicId || '',
+            });
+          };
+          img.onerror = () => resolve({
             avatarUrl: reader.result,
-            avatarPublicId: signatureData.publicId || `local_${Date.now()}`,
+            avatarPublicId: signatureData.publicId || '',
           });
+          img.src = reader.result;
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
@@ -210,6 +239,10 @@ export const apiService = {
   },
   createCollegeAdmin: async (data) => {
     const res = await axiosInstance.post('/admin/college-admins', data);
+    return res.data;
+  },
+  getAuditLogs: async () => {
+    const res = await axiosInstance.get('/admin/audit-logs');
     return res.data;
   },
   // === Notifications System ===

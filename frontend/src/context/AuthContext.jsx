@@ -10,14 +10,6 @@ export const AuthProvider = ({ children }) => {
   // Initialize auth state by verifying existing token
   useEffect(() => {
     const checkAuth = async () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const testToken = urlParams.get('auth_token');
-        if (testToken) {
-          localStorage.setItem('hackmatch_token', testToken);
-        }
-      } catch (e) {}
-
       const token = localStorage.getItem('hackmatch_token');
       if (!token) {
         setLoading(false);

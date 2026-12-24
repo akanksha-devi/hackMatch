@@ -239,6 +239,12 @@ export const toggleCollegeStatus = async (req, res) => {
     }
 
     const nextStatus = status || (college.status === 'Active' ? 'Inactive' : 'Active');
+    if (!['Active', 'Inactive'].includes(nextStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid status. Status must be either "Active" or "Inactive".',
+      });
+    }
     college.status = nextStatus;
     await college.save();
 
@@ -285,6 +291,17 @@ export const deleteCollege = async (req, res) => {
       // Soft-delete by setting status to Inactive if students exist
       college.status = 'Inactive';
       await college.save();
+
+      await AuditLog.create({
+        actor: req.user._id,
+        role: req.user.role,
+        action: 'DEACTIVATE_COLLEGE',
+        targetType: 'College',
+        targetId: college._id.toString(),
+        collegeId: college._id,
+        details: { name: college.name, code: college.code, studentCount, reason: 'Soft-deleted due to existing users' },
+      });
+
       return res.json({
         success: true,
         message: `College has ${studentCount} registered user(s). It has been deactivated instead of permanently deleted.`,

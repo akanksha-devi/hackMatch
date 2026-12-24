@@ -29,7 +29,7 @@ export const SpatialButton = React.forwardRef(({
   const isSpinning = Boolean(loading || isLoading);
   const isDisabled = Boolean(disabled || isSpinning);
 
-  const baseStyles = `inline-flex items-center justify-center font-semibold ${RADIUS.control} transition-all ${MOTION.duration.standard} ease-out select-none ${FOCUS.ring} ${MOTION.reducedMotion} disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none disabled:transform-none`;
+  const baseStyles = `group relative inline-flex items-center justify-center whitespace-nowrap overflow-hidden font-semibold rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none ${FOCUS.ring} ${MOTION.reducedMotion} hover:-translate-y-0.5 active:translate-y-[1px] active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none disabled:transform-none`;
 
   const sizeStyles = {
     sm: `${SPACING.buttonPadding.sm} ${SPACING.controlHeight.sm}`,
@@ -39,17 +39,17 @@ export const SpatialButton = React.forwardRef(({
 
   const variantStyles = {
     primary:
-      `bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 text-white shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 hover:brightness-105 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] ${MOTION.hoverLift} ${MOTION.activePress}`,
+      `bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 text-white border border-white/15 shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5),inset_0_1px_0_rgba(255,255,255,0.3)] hover:shadow-[0_14px_28px_-6px_rgba(79,70,229,0.65),inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-105 active:shadow-[0_4px_12px_-4px_rgba(79,70,229,0.45)]`,
     secondary:
-      `bg-white/70 dark:bg-slate-900/60 backdrop-blur-md backdrop-saturate-140 border border-slate-300/80 dark:border-white/10 text-slate-800 dark:text-gray-100 hover:border-indigo-400/60 dark:hover:border-indigo-500/50 hover:bg-white/90 dark:hover:bg-slate-800/80 shadow-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${MOTION.hoverLift} ${MOTION.activePress}`,
+      `bg-white/80 dark:bg-slate-900/65 backdrop-blur-xl backdrop-saturate-150 border border-slate-200/90 dark:border-white/12 text-slate-800 dark:text-gray-100 hover:border-indigo-400/60 dark:hover:border-indigo-400/50 hover:bg-white/95 dark:hover:bg-slate-800/85 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)]`,
     outline:
-      `bg-white/20 dark:bg-white/5 backdrop-blur-sm border border-slate-300 dark:border-white/10 text-slate-700 dark:text-gray-300 hover:bg-white/40 dark:hover:bg-white/10 hover:border-slate-400 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${MOTION.hoverLift} ${MOTION.activePress}`,
+      `bg-white/35 dark:bg-white/[0.04] backdrop-blur-md border border-slate-300/90 dark:border-white/12 text-slate-700 dark:text-gray-200 hover:bg-white/70 dark:hover:bg-white/10 hover:border-slate-400 dark:hover:border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]`,
     ghost:
-      `bg-transparent text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/5 dark:hover:bg-white/5 ${MOTION.activePress}`,
+      `bg-transparent text-slate-600 dark:text-gray-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-900/6 dark:hover:bg-white/8 hover:translate-y-0`,
     danger:
-      `bg-rose-600 text-white hover:bg-rose-500 shadow-sm shadow-rose-600/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] ${MOTION.hoverLift} ${MOTION.activePress} ${FOCUS.ringDanger}`,
+      `bg-rose-600 text-white border border-white/15 hover:bg-rose-500 shadow-[0_8px_20px_-6px_rgba(225,29,72,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] hover:shadow-[0_14px_28px_-6px_rgba(225,29,72,0.6),inset_0_1px_0_rgba(255,255,255,0.4)] active:shadow-[0_4px_12px_-4px_rgba(225,29,72,0.4)] ${FOCUS.ringDanger}`,
     link:
-      'bg-transparent text-indigo-600 dark:text-indigo-400 hover:underline p-0 h-auto min-h-0 focus-visible:underline',
+      'bg-transparent text-indigo-600 dark:text-indigo-400 hover:underline p-0 h-auto min-h-0 hover:translate-y-0 active:scale-100 rounded-md focus-visible:underline',
   }[variant] || '';
 
 
@@ -112,7 +112,7 @@ export const SpatialButton = React.forwardRef(({
         <SpatialAnimatedIcon
           icon={Icon}
           trigger="parent-hover"
-          className={`${iconSizeClass} shrink-0`}
+          className={`${iconSizeClass} shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1`}
           aria-hidden="true"
         />
       ) : null}

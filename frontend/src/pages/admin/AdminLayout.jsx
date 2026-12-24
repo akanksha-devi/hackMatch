@@ -25,6 +25,8 @@ import { PageTransition } from '../../animations';
 import { useTheme } from '../../context/ThemeContext';
 import { SpatialButton, SpatialIconButton } from '../../components/spatial';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Avatar } from '../../components/Avatar';
+import { HackMatchLogo } from '../../components/HackMatchLogo';
 
 export const AdminLayout = () => {
   const { resolvedTheme } = useTheme();
@@ -35,7 +37,7 @@ export const AdminLayout = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/admin/login');
+    navigate('/login');
   };
 
   const navItems = [
@@ -92,10 +94,7 @@ export const AdminLayout = () => {
         isLight ? 'bg-white/90 border-slate-200' : 'bg-gray-950/80 border-gray-800'
       }`}>
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-            HM
-          </div>
-          <span className={`font-bold text-base ${isLight ? 'text-slate-900' : 'text-white'}`}>HackMatch Admin</span>
+          <HackMatchLogo size="sm" badgeText="Admin" />
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle size="sm" />
@@ -112,30 +111,20 @@ export const AdminLayout = () => {
       {/* Sidebar */}
       <aside
         className={`${
-          mobileMenuOpen ? 'block' : 'hidden'
-        } md:flex flex-col w-full md:w-64 border-r p-5 shrink-0 fixed md:sticky top-0 h-auto md:h-screen z-30 overflow-y-auto ${
-          isLight ? 'bg-white/95 border-slate-200 shadow-sm' : 'bg-gray-950/90 border-gray-800/80'
+          mobileMenuOpen ? 'flex' : 'hidden'
+        } md:flex flex-col w-full md:w-64 border-r px-5 pb-5 pt-20 md:pt-5 shrink-0 fixed md:sticky inset-0 md:inset-auto top-0 h-screen z-30 overflow-y-auto ${
+          isLight ? 'bg-white/98 border-slate-200 shadow-sm' : 'bg-gray-950/95 border-gray-800/80'
         }`}
       >
         {/* Logo & Portal Title */}
-        <div className={`hidden md:flex items-center gap-3 pb-6 border-b ${isLight ? 'border-slate-200' : 'border-gray-800/80'}`}>
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-indigo-500/20">
-            HM
-          </div>
-          <div>
-            <h1 className={`font-extrabold text-base tracking-tight flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              HackMatch
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                Admin
-              </span>
-            </h1>
-            <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-gray-500'}`}>Multi-College Platform</p>
-          </div>
+        <div className={`hidden md:flex flex-col gap-1 pb-6 border-b shrink-0 ${isLight ? 'border-slate-200' : 'border-gray-800/80'}`}>
+          <HackMatchLogo size="md" badgeText="Admin" />
+          <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-gray-500'}`}>Multi-College Platform</p>
         </div>
 
         {/* Current Admin Identity Pill */}
-        <div className={`my-5 p-3.5 rounded-2xl border space-y-2 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-gray-900/90 border-gray-800/90'}`}>
-          <div className="flex items-center justify-between">
+        <div className={`my-5 p-3.5 rounded-2xl border space-y-2.5 shrink-0 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-gray-900/90 border-gray-800/90'}`}>
+          <div className="flex items-center justify-between gap-2">
             <StatusBadge
               status={user?.role}
               type="role"
@@ -143,17 +132,28 @@ export const AdminLayout = () => {
             />
           </div>
 
-          <div className="truncate">
-            <p className={`text-xs font-bold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>{user?.name || 'Administrator'}</p>
-            <p className={`text-[11px] truncate ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>{user?.email}</p>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar
+              src={user?.avatarUrl}
+              name={user?.name || 'Administrator'}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1">
+              <p className={`text-xs font-bold leading-snug break-words ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                {user?.name || 'Administrator'}
+              </p>
+              <p className={`text-[10.5px] leading-snug break-all ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+                {user?.email}
+              </p>
+            </div>
           </div>
 
           {collegeName && (
-            <div className={`text-[11px] font-medium flex items-center gap-1.5 pt-1 border-t ${
+            <div className={`text-[11px] font-medium flex items-start gap-1.5 pt-2 border-t leading-snug ${
               isLight ? 'border-slate-200 text-indigo-700' : 'border-gray-800 text-cyan-300'
             }`}>
-              <School className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-indigo-600' : 'text-cyan-400'}`} />
-              <span className="truncate">{collegeName}</span>
+              <School className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isLight ? 'text-indigo-600' : 'text-cyan-400'}`} />
+              <span className="break-words min-w-0">{collegeName}</span>
             </div>
           )}
         </div>
@@ -221,9 +221,14 @@ export const AdminLayout = () => {
       <main className="flex-1 p-5 sm:p-8 md:p-10 overflow-y-auto">
         <div className="max-w-6xl mx-auto space-y-8">
           {/* Top Header Bar */}
-          <div className={`hidden md:flex items-center justify-between pb-5 border-b ${isLight ? 'border-slate-200' : 'border-gray-800/80'}`}>
-            <div className="flex items-center gap-3">
-              <span className={`text-xs ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+          <div className={`hidden md:flex items-center justify-between gap-4 flex-wrap pb-5 border-b ${isLight ? 'border-slate-200' : 'border-gray-800/80'}`}>
+            <div className="flex items-center gap-3 flex-wrap min-w-0">
+              <Avatar
+                src={user?.avatarUrl}
+                name={user?.name || 'Administrator'}
+                size="sm"
+              />
+              <span className={`text-xs leading-snug ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
                 Logged in as <span className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>{user?.name}</span>{' '}
                 <StatusBadge
                   status={user?.role}
@@ -233,16 +238,16 @@ export const AdminLayout = () => {
                 />
               </span>
               {collegeName && (
-                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs ${
+                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs shrink-0 ${
                   isLight ? 'bg-indigo-50 border border-indigo-200 text-indigo-700' : 'bg-slate-900 border border-indigo-500/30 text-indigo-300'
                 }`}>
-                  <School className={`w-3.5 h-3.5 ${isLight ? 'text-indigo-600' : 'text-cyan-400'}`} />
-                  <span className="font-medium truncate max-w-[260px]">{collegeName}</span>
+                  <School className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-indigo-600' : 'text-cyan-400'}`} />
+                  <span className="font-medium whitespace-nowrap">{collegeName}</span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <ThemeToggle />
               <NotificationBell />
             </div>

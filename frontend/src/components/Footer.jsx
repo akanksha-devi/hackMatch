@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Zap, Heart, Globe, Code2, Share2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { SpatialIconButton } from './spatial';
+import { HackMatchLogo } from './HackMatchLogo';
 
 export const Footer = () => {
   const { resolvedTheme } = useTheme();
@@ -19,13 +20,8 @@ export const Footer = () => {
           
           {/* Brand Info */}
           <div className="space-y-4 md:col-span-1">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-                <Zap className="w-4 h-4 text-white fill-current" />
-              </div>
-              <span className={`font-bold text-lg ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                HackMatch
-              </span>
+            <Link to="/" className="group inline-flex">
+              <HackMatchLogo size="sm" />
             </Link>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
               Empowering hackers and developers worldwide to form high-impact teams, match complementary skills, and win hackathons together.

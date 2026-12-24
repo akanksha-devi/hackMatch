@@ -86,7 +86,7 @@ const getNavigablePages = (user) => {
       category: 'pages',
       title: 'Edit Profile Settings',
       subtitle: 'Update bio, skills, GitHub, LinkedIn, and portfolio',
-      path: '/edit-profile',
+      path: '/profile/edit',
       icon: 'Settings',
       keywords: ['edit', 'profile', 'settings', 'account', 'links', 'github'],
     },
@@ -187,7 +187,7 @@ const getQuickActions = (user) => {
       category: 'actions',
       title: 'Update Developer Profile',
       subtitle: 'Edit your tech stack, github, and experience level',
-      path: '/edit-profile',
+      path: '/profile/edit',
       icon: 'Edit3',
       keywords: ['update', 'edit profile', 'change bio', 'skills'],
     },
@@ -210,7 +210,7 @@ const getQuickActions = (user) => {
  */
 export const universalSearch = async (req, res, next) => {
   try {
-    const rawQuery = (req.query.q || '').trim();
+    const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (!rawQuery) {
       return res.json({
         success: true,
@@ -369,7 +369,7 @@ export const universalSearch = async (req, res, next) => {
       category: 'teamRequests',
       title: r.title,
       subtitle: `For ${r.hackathon?.title || 'Hackathon'} • By ${r.postedBy?.name || 'Peer'}`,
-      path: `/hackathons/${r.hackathon?._id || ''}`,
+      path: r.hackathon?._id ? `/hackathons/${r.hackathon._id}` : '/my-requests',
       skills: r.skillsNeeded || [],
     }));
 

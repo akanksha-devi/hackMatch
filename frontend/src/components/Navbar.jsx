@@ -25,11 +25,12 @@ import { SpatialButton, SpatialIconButton, SpatialProfileMenuTrigger, SpatialAni
 import { StatusBadge } from './StatusBadge';
 import { FOCUS, MOTION } from '../design-system/tokens';
 import { Avatar } from './Avatar';
+import { HackMatchLogo } from './HackMatchLogo';
 
 // Navigation links for Desktop Magnetic Sliding Tab Highlight
 const NAV_LINKS = [
-  { path: '/hackathons', label: 'Hackathons', icon: Trophy, accentColor: 'text-amber-400' },
-  { path: '/users', label: 'Find Teammates', icon: Users, accentColor: 'text-cyan-400' },
+  { path: '/hackathons', label: 'Hackathons', icon: Trophy, accentColor: 'text-amber-600 dark:text-amber-400' },
+  { path: '/users', label: 'Find Teammates', icon: Users, accentColor: 'text-cyan-600 dark:text-cyan-400' },
 ];
 
 /**
@@ -184,51 +185,29 @@ export const Navbar = () => {
   }, [dropdownOpen]);
 
   return (
-    <header className="sticky top-0 sm:top-2.5 lg:top-3 z-50 px-2.5 sm:px-4 lg:px-6 pointer-events-none transition-all duration-300">
-      {/* Floating Glass Island / Capsule Container */}
+    <header className={`sticky top-0 z-50 w-full border-b transition-all duration-200 ${
+      isScrolled
+        ? 'bg-white/92 dark:bg-[#070b18]/90 border-slate-200/90 dark:border-white/10 shadow-sm shadow-slate-900/5 dark:shadow-black/40'
+        : 'bg-white/82 dark:bg-[#070b18]/78 border-slate-200/70 dark:border-white/[0.07]'
+    } backdrop-blur-xl backdrop-saturate-150`}>
       <nav
         aria-label="Main Navigation"
-        className={`pointer-events-auto w-full max-w-7xl 2xl:max-w-[1536px] mx-auto rounded-2xl sm:rounded-full transition-all duration-300 relative bg-white/90 dark:bg-[#080c1e]/82 border border-slate-200/90 dark:border-white/[0.12] ${
-          isScrolled
-            ? 'shadow-[0_16px_40px_-12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_22px_54px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.24)]'
-            : 'shadow-[0_10px_30px_-10px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_14px_38px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]'
-        } backdrop-blur-2xl backdrop-saturate-180 px-3 sm:px-4 lg:px-5 xl:px-6 pr-4 sm:pr-5 lg:pr-6`}
+        className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8"
       >
-        {/* Top Hairline Specular Highlight */}
-        <div 
-          aria-hidden="true"
-          className="absolute top-0 inset-x-8 sm:inset-x-16 h-[1px] bg-gradient-to-r from-transparent via-white/45 dark:via-white/20 to-transparent pointer-events-none"
-        />
-
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 lg:gap-3 xl:gap-4">
+        <div className="flex items-center justify-between h-16 gap-3 lg:gap-5">
           
-          {/* Left Navigation Area: Logo + Multi-College Badge + Magnetic Sliding Links */}
-          <div className="flex items-center gap-3 lg:gap-4 xl:gap-5 shrink-0">
-            {/* Logo & Multi-College Badge */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-400 via-indigo-500 to-cyan-400 p-[1.5px] shadow-lg shadow-indigo-500/20 group-hover:scale-105 group-hover:shadow-amber-500/25 transition-all duration-300 shrink-0">
-                  <div className="w-full h-full bg-[#080c1e] rounded-[9.5px] flex items-center justify-center">
-                    <Zap className="w-4.5 h-4.5 text-amber-300 fill-amber-400/20 group-hover:text-cyan-400 transition-colors" />
-                  </div>
-                </div>
-                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white shrink-0 whitespace-nowrap">
-                  Hack<span className="text-gradient">Match</span>
-                </span>
-              </Link>
-
-              {/* Multi-College Badge: Rendered on 2xl+ ultra-wide screens */}
-              <span className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap items-center justify-center text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border border-indigo-500/30 select-none min-w-[96px]">
-                MULTI-COLLEGE
-              </span>
-            </div>
+          {/* Left Navigation Area: Brand Logo + Primary Links */}
+          <div className="flex items-center gap-4 lg:gap-6 shrink-0">
+            <Link to="/" className="group shrink-0" aria-label="HackMatch Home">
+              <HackMatchLogo size="md" />
+            </Link>
 
             {/* Desktop Magnetic Sliding Links */}
             <MagneticNav />
           </div>
 
-          {/* Center Section: Dedicated Structural Slot for Inline Expanding Universal Search */}
-          <div className="hidden md:flex items-center justify-center flex-1 min-w-[160px] xl:min-w-[200px] max-w-[340px] mx-1.5 lg:mx-3">
+          {/* Center Section: Dedicated Structural Slot for Inline Universal Search */}
+          <div className="hidden md:flex items-center justify-center flex-1 min-w-0 max-w-[340px] mx-2 lg:mx-3">
             <UniversalSearch
               isOpen={isSearchOpen}
               onClose={() => setIsSearchOpen(false)}
@@ -399,12 +378,6 @@ export const Navbar = () => {
               </>
             ) : (
               <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <Link
-                  to="/admin/login"
-                  className="hidden xl:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-gray-200"
-                >
-                  Admin Login
-                </Link>
                 <Link
                   to="/login"
                   className="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full transition-colors text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/5"

@@ -41,11 +41,21 @@ export const generateAvatarUploadSignature = (userId) => {
   };
 };
 
+export const isCloudinaryConfigured = () => {
+  return Boolean(
+    cloudName &&
+    apiKey &&
+    apiSecret &&
+    cloudName !== 'hackmatch-demo' &&
+    !cloudName.includes('demo')
+  );
+};
+
 /**
  * Delete an asset from Cloudinary by public ID.
  */
 export const deleteCloudinaryAsset = async (publicId) => {
-  if (!publicId) return null;
+  if (!publicId || !isCloudinaryConfigured()) return null;
   try {
     return await cloudinary.uploader.destroy(publicId);
   } catch (error) {

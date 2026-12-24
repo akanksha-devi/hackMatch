@@ -32,8 +32,8 @@ export const AdminAuditLogs = () => {
     setLoading(true);
     try {
       const res = await apiService.getAuditLogs();
-      if (res.success && res.auditLogs) {
-        setLogs(res.auditLogs);
+      if (res.success && Array.isArray(res.logs)) {
+        setLogs(res.logs);
       }
     } catch (err) {
       console.error('Error loading audit logs:', err);
@@ -44,11 +44,12 @@ export const AdminAuditLogs = () => {
 
   const filtered = logs.filter((l) => {
     const actionMatch = actionFilter === 'All' || l.action === actionFilter;
+    const term = searchTerm.toLowerCase();
     const searchMatch =
-      l.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (l.actor?.name && l.actor.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (l.actor?.email && l.actor.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (l.targetType && l.targetType.toLowerCase().includes(searchTerm.toLowerCase()));
+      (l.action || '').toLowerCase().includes(term) ||
+      (l.actor?.name && l.actor.name.toLowerCase().includes(term)) ||
+      (l.actor?.email && l.actor.email.toLowerCase().includes(term)) ||
+      (l.targetType && l.targetType.toLowerCase().includes(term));
 
     return actionMatch && searchMatch;
   });
@@ -60,7 +61,7 @@ export const AdminAuditLogs = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-800 pb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
+          <h1 className={`text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
             <History className="w-8 h-8 text-purple-400" />
             Security & Administration Audit Trail
           </h1>

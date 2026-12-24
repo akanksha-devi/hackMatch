@@ -1,6 +1,8 @@
 import TeamRequest from '../models/TeamRequest.js';
 import Hackathon from '../models/Hackathon.js';
+import AuditLog from '../models/AuditLog.js';
 import { normalizeSkills, findMatchingCandidates } from '../services/matchingService.js';
+import { createNotification } from '../services/notificationService.js';
 import { escapeRegex } from '../utils/sanitize.js';
 
 /**
@@ -16,15 +18,15 @@ export const getTeamRequests = async (req, res) => {
     if (req.user.role !== 'superAdmin') {
       const userCollegeId = req.user.collegeId?._id || req.user.collegeId;
       filter.collegeId = userCollegeId;
-    } else if (req.query.collegeId) {
+    } else if (typeof req.query.collegeId === 'string' && req.query.collegeId) {
       filter.collegeId = req.query.collegeId;
     }
 
-    if (req.query.hackathon) {
+    if (typeof req.query.hackathon === 'string' && req.query.hackathon) {
       filter.hackathon = req.query.hackathon;
     }
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && req.query.status) {
       filter.status = req.query.status;
     }
 
@@ -35,7 +37,7 @@ export const getTeamRequests = async (req, res) => {
       }
     }
 
-    if (req.query.postedBy) {
+    if (typeof req.query.postedBy === 'string' && req.query.postedBy) {
       filter.postedBy = req.query.postedBy;
     }
 
@@ -79,10 +81,10 @@ export const getTeamRequestById = async (req, res) => {
 
     // CROSS-COLLEGE SECURITY CHECK:
     if (req.user.role !== 'superAdmin') {
-      const userColId = (req.user.collegeId?._id || req.user.collegeId).toString();
-      const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId).toString();
+      const userColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+      const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId)?.toString();
 
-      if (userColId !== reqColId) {
+      if (!userColId || !reqColId || userColId !== reqColId) {
         return res.status(403).json({
           success: false,
           message: 'Access Denied: You cannot view team requests from another college.',
@@ -112,10 +114,18 @@ export const createTeamRequest = async (req, res) => {
     const hackathon = req.body.hackathon || req.body.hackathonId;
     const { title, description, skillsNeeded, teamSizeNeeded } = req.body;
 
-    if (!hackathon || !title || !skillsNeeded || skillsNeeded.length === 0) {
+    if (!hackathon || typeof title !== 'string' || !title.trim() || !Array.isArray(skillsNeeded) || skillsNeeded.length === 0) {
       return res.status(400).json({
         success: false,
         message: 'Hackathon, title, and at least one required skill are required.',
+      });
+    }
+
+    const userCollegeId = req.user.collegeId?._id || req.user.collegeId;
+    if (!userCollegeId) {
+      return res.status(400).json({
+        success: false,
+        message: 'A college affiliation is required to post a team request.',
       });
     }
 
@@ -129,7 +139,6 @@ export const createTeamRequest = async (req, res) => {
 
     // STRICT MULTI-COLLEGE ISOLATION:
     // Non-superAdmins cannot attach team requests to another college's private hackathon
-    const userCollegeId = req.user.collegeId?._id || req.user.collegeId;
     if (hackathonDoc.visibility === 'College' && req.user.role !== 'superAdmin') {
       const userColId = userCollegeId ? userCollegeId.toString() : '';
       const hackColId = (hackathonDoc.collegeId?._id || hackathonDoc.collegeId)?.toString();
@@ -186,10 +195,15 @@ export const updateTeamRequest = async (req, res) => {
       });
     }
 
-    const isOwner = teamRequest.postedBy.toString() === req.user._id.toString();
+    const isOwner = teamRequest.postedBy?.toString() === req.user._id.toString();
     const isSuperAdmin = req.user.role === 'superAdmin';
+    const userColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+    const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId)?.toString();
+    const isSameCollegeAdmin =
+      req.user.role === 'collegeAdmin' &&
+      Boolean(userColId && reqColId && userColId === reqColId);
 
-    if (!isOwner && !isSuperAdmin) {
+    if (!isOwner && !isSuperAdmin && !isSameCollegeAdmin) {
       return res.status(403).json({
         success: false,
         message: 'Unauthorized: You can only edit your own team requests.',
@@ -198,13 +212,68 @@ export const updateTeamRequest = async (req, res) => {
 
     const { title, description, skillsNeeded, teamSizeNeeded, status } = req.body;
 
-    if (title) teamRequest.title = title.trim();
-    if (description !== undefined) teamRequest.description = description.trim();
-    if (skillsNeeded) teamRequest.skillsNeeded = normalizeSkills(skillsNeeded);
-    if (teamSizeNeeded) teamRequest.teamSizeNeeded = Number(teamSizeNeeded);
+    // College admins moderating another student's post may ONLY toggle status (Open/Closed)
+    if (isOwner || isSuperAdmin) {
+      if (typeof title === 'string' && title.trim()) teamRequest.title = title.trim();
+      if (typeof description === 'string') teamRequest.description = description.trim();
+      if (Array.isArray(skillsNeeded) && skillsNeeded.length > 0) {
+        teamRequest.skillsNeeded = normalizeSkills(skillsNeeded);
+      }
+      if (teamSizeNeeded !== undefined) {
+        const parsedSize = Number(teamSizeNeeded);
+        if (Number.isFinite(parsedSize) && parsedSize >= 1 && parsedSize <= 20) {
+          teamRequest.teamSizeNeeded = Math.floor(parsedSize);
+        }
+      }
+    }
+    const previousStatus = teamRequest.status;
     if (status && ['Open', 'Closed'].includes(status)) teamRequest.status = status;
 
     await teamRequest.save();
+
+    // Notify the student & log audit entry when an admin closes or reopens their team request
+    const statusChangedByAdmin =
+      !isOwner &&
+      (isSuperAdmin || isSameCollegeAdmin) &&
+      status &&
+      ['Open', 'Closed'].includes(status) &&
+      previousStatus !== status;
+
+    if (statusChangedByAdmin) {
+      try {
+        await AuditLog.create({
+          actor: req.user._id,
+          role: req.user.role,
+          action: status === 'Closed' ? 'TEAM_REQUEST_CLOSED' : 'TEAM_REQUEST_REOPENED',
+          targetType: 'TeamRequest',
+          targetId: teamRequest._id.toString(),
+          collegeId: teamRequest.collegeId || null,
+          details: { title: teamRequest.title, previousStatus, newStatus: status },
+        });
+      } catch (auditErr) {
+        console.error('[TeamRequest Audit Error]:', auditErr.message);
+      }
+
+      if (teamRequest.postedBy) {
+        try {
+          await createNotification({
+            recipient: teamRequest.postedBy,
+            actor: req.user._id,
+            collegeId: teamRequest.collegeId || null,
+            type: status === 'Closed' ? 'TEAM_REQUEST_CLOSED' : 'TEAM_REQUEST_REOPENED',
+            title: status === 'Closed' ? 'Team Request Closed' : 'Team Request Reopened',
+            message:
+              status === 'Closed'
+                ? `Your team request "${teamRequest.title}" has been closed by an administrator.`
+                : `Your team request "${teamRequest.title}" has been reopened by an administrator.`,
+            link: '/my-requests',
+            metadata: { requestId: teamRequest._id, status },
+          });
+        } catch (notifErr) {
+          console.error('[TeamRequest Notification Error]:', notifErr.message);
+        }
+      }
+    }
 
     const updated = await TeamRequest.findById(teamRequest._id)
       .populate('hackathon', 'title organizer mode')
@@ -239,11 +308,13 @@ export const deleteTeamRequest = async (req, res) => {
       });
     }
 
-    const isOwner = teamRequest.postedBy.toString() === req.user._id.toString();
+    const isOwner = teamRequest.postedBy?.toString() === req.user._id.toString();
     const isSuperAdmin = req.user.role === 'superAdmin';
+    const userColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+    const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId)?.toString();
     const isSameCollegeAdmin =
       req.user.role === 'collegeAdmin' &&
-      (req.user.collegeId?._id || req.user.collegeId).toString() === teamRequest.collegeId.toString();
+      Boolean(userColId && reqColId && userColId === reqColId);
 
     if (!isOwner && !isSuperAdmin && !isSameCollegeAdmin) {
       return res.status(403).json({
@@ -283,10 +354,10 @@ export const getTeamRequestMatches = async (req, res) => {
 
     // Verify college match
     if (req.user.role !== 'superAdmin') {
-      const userColId = (req.user.collegeId?._id || req.user.collegeId).toString();
-      const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId).toString();
+      const userColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+      const reqColId = (teamRequest.collegeId?._id || teamRequest.collegeId)?.toString();
 
-      if (userColId !== reqColId) {
+      if (!userColId || !reqColId || userColId !== reqColId) {
         return res.status(403).json({
           success: false,
           message: 'Access Denied: You cannot run match queries on another college\'s request.',

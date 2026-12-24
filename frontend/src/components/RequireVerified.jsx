@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, ShieldCheck, Clock, XCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { VerificationBadge } from './VerificationBadge';

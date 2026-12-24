@@ -351,7 +351,14 @@ export const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody className={`divide-y ${isLight ? 'divide-slate-200' : 'divide-gray-800/60'}`}>
-                {data.recentAudits.slice(0, 5).map((log) => (
+                {data.recentAudits.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className={`py-8 px-4 text-center text-xs ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+                      No administrative activity recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  data.recentAudits.slice(0, 5).map((log) => (
                   <tr key={log._id} className={isLight ? 'hover:bg-slate-50/80' : 'hover:bg-gray-900/40'}>
                     <td className="py-3 px-4">
                       <span className={`font-mono font-bold px-2 py-0.5 rounded border ${
@@ -376,7 +383,8 @@ export const AdminDashboard = () => {
                       })}
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>

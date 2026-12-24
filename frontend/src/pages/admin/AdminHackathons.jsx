@@ -29,8 +29,12 @@ export const AdminHackathons = () => {
   const [hackathons, setHackathons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [reviewingId, setReviewingId] = useState(null);
+  const todayStr = new Date().toISOString().split('T')[0];
 
   // Sync state (Super Admin)
   const [syncStatusData, setSyncStatusData] = useState(null);
@@ -126,21 +130,53 @@ export const AdminHackathons = () => {
       setShowModal(false);
       setTitle('');
       setOrganizer('');
+      setMode('Online');
+      setLocation('');
+      setStartDate('');
+      setEndDate('');
+      setRegistrationDeadline('');
+      setRegistrationLink('');
+      setTagsInput('AI, Web Dev');
       setDescription('');
+      setFeedback({ type: 'success', text: 'Hackathon published successfully.' });
       await loadHackathons();
     } catch (err) {
-      alert(err.response?.data?.message || 'Error creating hackathon');
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Error creating hackathon' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const filtered = hackathons.filter(
-    (h) =>
-      h.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      h.organizer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (h.source && h.source.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const handleReviewHackathon = async (hackathonId, decision) => {
+    setReviewingId(hackathonId);
+    setFeedback(null);
+    try {
+      const res = await apiService.reviewHackathon(hackathonId, { status: decision });
+      setFeedback({
+        type: 'success',
+        text: res.message || `Hackathon ${decision === 'Active' ? 'approved' : 'rejected'}.`,
+      });
+      await loadHackathons();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Error reviewing hackathon',
+      });
+    } finally {
+      setReviewingId(null);
+    }
+  };
+
+  const pendingCount = hackathons.filter((h) => h.status === 'Pending').length;
+
+  const filtered = hackathons.filter((h) => {
+    const matchesStatus = statusFilter === 'All' || h.status === statusFilter;
+    const matchesSearch =
+      (h.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (h.organizer || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (h.source && h.source.toLowerCase().includes(searchTerm.toLowerCase()));
+    return matchesStatus && matchesSearch;
+  });
 
   const getSourceBadge = (source, isExternal) => {
     if (isExternal) {
@@ -328,14 +364,61 @@ export const AdminHackathons = () => {
         </SpatialPanel>
       )}
 
-      {/* Search Bar */}
-      <div>
-        <SpatialInput
-          icon={Search}
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Filter hackathons by title, organizer, or source..."
-        />
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+            feedback.type === 'success'
+              ? isLight
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : isLight
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          <span className="flex items-center gap-2 font-medium">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" />
+            )}
+            {feedback.text}
+          </span>
+          <button type="button" onClick={() => setFeedback(null)} className="text-[11px] opacity-70 hover:opacity-100">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Search & Approval Filter Bar */}
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex-1">
+          <SpatialInput
+            icon={Search}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Filter hackathons by title, organizer, or source..."
+          />
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {['All', 'Pending', 'Active', 'Rejected', 'Inactive'].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                statusFilter === st
+                  ? 'bg-indigo-600 text-white border-indigo-500'
+                  : isLight
+                    ? 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+                    : 'bg-gray-900/60 text-gray-300 border-gray-800 hover:border-indigo-500/40'
+              }`}
+            >
+              {st}{st === 'Pending' && pendingCount > 0 ? ` (${pendingCount})` : ''}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Table */}
@@ -354,9 +437,10 @@ export const AdminHackathons = () => {
                   <th className="py-3.5 px-4 font-semibold">Organizer</th>
                   <th className="py-3.5 px-4 font-semibold">Source</th>
                   <th className="py-3.5 px-4 font-semibold">Mode</th>
+                  <th className="py-3.5 px-4 font-semibold">Status</th>
                   <th className="py-3.5 px-4 font-semibold">Dates</th>
                   <th className="py-3.5 px-4 font-semibold">Tags</th>
-                  <th className="py-3.5 px-6 font-semibold text-right">Links</th>
+                  <th className="py-3.5 px-6 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className={`divide-y ${isLight ? 'divide-slate-200' : 'divide-gray-800/60'}`}>
@@ -385,6 +469,10 @@ export const AdminHackathons = () => {
                         <StatusBadge status={h.mode} type="mode" size="sm" />
                       </td>
 
+                      <td className="py-4 px-4">
+                        <StatusBadge status={h.status || 'Active'} size="sm" />
+                      </td>
+
                       <td className={`py-4 px-4 ${isLight ? 'text-slate-500' : 'text-gray-400'} text-[11px]`}>
                         {h.startDate ? new Date(h.startDate).toLocaleDateString() : 'TBA'}
                       </td>
@@ -398,16 +486,39 @@ export const AdminHackathons = () => {
                       </td>
 
                       <td className="py-4 px-6 text-right">
-                        {h.registrationLink && (
-                          <a
-                            href={h.registrationLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-indigo-500 hover:text-indigo-400 font-semibold"
-                          >
-                            Official Link <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                        <div className="inline-flex items-center gap-2 justify-end">
+                          {h.status === 'Pending' && (
+                            <>
+                              <SpatialButton
+                                variant="primary"
+                                size="sm"
+                                isLoading={reviewingId === hId}
+                                disabled={reviewingId === hId}
+                                onClick={() => handleReviewHackathon(hId, 'Active')}
+                              >
+                                Approve
+                              </SpatialButton>
+                              <SpatialButton
+                                variant="danger"
+                                size="sm"
+                                disabled={reviewingId === hId}
+                                onClick={() => handleReviewHackathon(hId, 'Rejected')}
+                              >
+                                Reject
+                              </SpatialButton>
+                            </>
+                          )}
+                          {h.registrationLink && (
+                            <a
+                              href={h.registrationLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-indigo-500 hover:text-indigo-400 font-semibold"
+                            >
+                              Link <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -497,6 +608,7 @@ export const AdminHackathons = () => {
               <SpatialDatePicker
                 label="Start Date"
                 value={startDate}
+                minDate={todayStr}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="Select start date"
               />
@@ -505,7 +617,7 @@ export const AdminHackathons = () => {
               <SpatialDatePicker
                 label="End Date"
                 value={endDate}
-                minDate={startDate}
+                minDate={startDate || todayStr}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="Select end date"
               />
@@ -517,6 +629,7 @@ export const AdminHackathons = () => {
               <SpatialDatePicker
                 label="Registration Deadline"
                 value={registrationDeadline}
+                minDate={todayStr}
                 maxDate={startDate || undefined}
                 onChange={(e) => setRegistrationDeadline(e.target.value)}
                 placeholder="Select deadline"

@@ -75,7 +75,7 @@ export const HackathonDetail = () => {
   if (!hackathon) {
     return (
       <div className="py-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-white">Hackathon Not Found</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Hackathon Not Found</h2>
         <Link to="/hackathons" className="text-indigo-400 font-semibold hover:underline">
           Return to Hackathons Directory
         </Link>

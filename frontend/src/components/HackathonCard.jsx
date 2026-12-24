@@ -213,25 +213,25 @@ export const HackathonCard = ({ hackathon }) => {
                 className="w-4 h-4 text-amber-400/90 shrink-0"
               />
               {isExpired ? (
-                <span className="text-red-400 font-semibold">Registration Closed</span>
+                <span className="text-red-600 dark:text-red-400 font-semibold">Registration Closed</span>
               ) : daysLeft !== null && daysLeft <= 3 ? (
-                <span className="text-amber-300 font-bold">
+                <span className="text-amber-700 dark:text-amber-300 font-bold">
                   Registration closes: {daysLeft <= 0 ? 'Today' : `${daysLeft} day${daysLeft > 1 ? 's' : ''}`}
                 </span>
               ) : (
-                <span className="text-gray-300">
+                <span className="text-slate-600 dark:text-gray-300">
                   Apply by: {formatDate(registrationDeadline)}
                 </span>
               )}
             </div>
 
             {freshness && (
-              <span className="text-[10px] text-gray-400 flex items-center gap-1">
+              <span className="text-[10px] text-slate-500 dark:text-gray-400 flex items-center gap-1">
                 <SpatialAnimatedIcon
                   icon={RefreshCw}
                   animation="spin-once"
                   trigger="parent-hover"
-                  className="w-2.5 h-2.5 text-gray-400"
+                  className="w-2.5 h-2.5 text-slate-500 dark:text-gray-400"
                 />
                 {freshness}
               </span>
@@ -258,7 +258,7 @@ export const HackathonCard = ({ hackathon }) => {
             href={registrationLink}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-semibold text-indigo-300 hover:text-indigo-200 flex items-center gap-1 transition-colors"
+            className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-200 flex items-center gap-1 transition-colors"
           >
             Official Registration <SpatialAnimatedIcon icon={ExternalLink} animation="outward" trigger="parent-hover" choreography="action" className="w-3 h-3" />
           </a>
@@ -268,7 +268,7 @@ export const HackathonCard = ({ hackathon }) => {
 
         <Link
           to={`/hackathons/${hackathonId}`}
-          className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors"
+          className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors"
         >
           View Team Requests <SpatialAnimatedIcon icon={ArrowRight} animation="pointing" trigger="parent-hover" choreography="action" className="w-3.5 h-3.5 card-action-icon" />
         </Link>

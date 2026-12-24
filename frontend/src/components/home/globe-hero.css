@@ -1202,3 +1202,68 @@ html.light .gh .gh-card-footer {
     transition: none;
   }
 }
+
+/* ============================================================================
+   LIGHT THEME HIGH-CONTRAST REFINEMENTS (WCAG AA readability on Hero & Card)
+   ============================================================================ */
+.gh[data-gh-theme="light"] .gh-featured-badge,
+:root.light .gh .gh-featured-badge {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(180, 83, 9, 0.32);
+}
+
+.gh[data-gh-theme="light"] .gh-tag-countdown,
+:root.light .gh .gh-tag-countdown {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(180, 83, 9, 0.3);
+}
+
+.gh[data-gh-theme="light"] .gh-dir-link,
+:root.light .gh .gh-dir-link {
+  color: #3730a3;
+}
+.gh[data-gh-theme="light"] .gh-dir-link:hover,
+:root.light .gh .gh-dir-link:hover {
+  color: #1e1b4b;
+}
+
+.gh[data-gh-theme="light"] .gh-intel-val--prize,
+:root.light .gh .gh-intel-val--prize {
+  color: #047857;
+}
+
+.gh[data-gh-theme="light"] .gh-intel-val--teams,
+:root.light .gh .gh-intel-val--teams {
+  color: #0369a1;
+}
+
+.gh[data-gh-theme="light"] .gh-live-beacon-text,
+:root.light .gh .gh-live-beacon-text {
+  color: #0369a1;
+}
+
+.gh[data-gh-theme="light"] .gh-queue-open,
+:root.light .gh .gh-queue-open {
+  color: #0369a1;
+}
+
+.gh[data-gh-theme="light"] .gh-eyebrow,
+:root.light .gh .gh-eyebrow {
+  color: #334155;
+}
+
+.gh[data-gh-theme="light"] .gh-eyebrow__dot,
+:root.light .gh .gh-eyebrow__dot {
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+}
+
+.gh[data-gh-theme="light"] .gh-word--accent > span,
+:root.light .gh .gh-word--accent > span {
+  background: linear-gradient(135deg, #b45309 0%, #d97706 55%, #4f46e5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

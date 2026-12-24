@@ -25,6 +25,16 @@ import {
   MessageSquare,
 } from 'lucide-react';
 
+const getSafeHref = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+};
+
 export const AdminVerification = () => {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
@@ -36,6 +46,7 @@ export const AdminVerification = () => {
 
   // Review Modal State
   const [selectedVerification, setSelectedVerification] = useState(null);
+  const [approvedLevel, setApprovedLevel] = useState('Intermediate');
   const [reviewNote, setReviewNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -65,6 +76,7 @@ export const AdminVerification = () => {
 
   const handleOpenReview = (verif) => {
     setSelectedVerification(verif);
+    setApprovedLevel(verif.approvedLevel || verif.requestedLevel || 'Intermediate');
     setReviewNote(verif.reviewNote || '');
     setActionError('');
     setActionSuccess('');
@@ -77,10 +89,14 @@ export const AdminVerification = () => {
     setActionSuccess('');
 
     try {
-      const res = await apiService.reviewExperienceVerification(selectedVerification._id, {
+      const payload = {
         status: decisionStatus,
         reviewNote: reviewNote.trim(),
-      });
+      };
+      if (decisionStatus === 'Verified') {
+        payload.approvedLevel = approvedLevel;
+      }
+      const res = await apiService.reviewExperienceVerification(selectedVerification._id, payload);
 
       setActionSuccess(res.message || `Verification ${decisionStatus.toLowerCase()} successfully!`);
       window.dispatchEvent(new CustomEvent('notification-refresh'));
@@ -111,7 +127,7 @@ export const AdminVerification = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-800 pb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
+          <h1 className={`text-2xl sm:text-3xl font-extrabold flex items-center gap-2.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
             <BadgeCheck className="w-8 h-8 text-emerald-400" />
             Experience & Skill Verification
           </h1>
@@ -200,17 +216,24 @@ export const AdminVerification = () => {
 
                       {/* Requested Level */}
                       <td className="py-4 px-4">
-                        <ExperienceBadge
-                          level={verif.requestedLevel}
-                          size="sm"
-                        />
+                        <div className="flex flex-col items-start gap-1">
+                          <ExperienceBadge
+                            level={verif.requestedLevel}
+                            size="sm"
+                          />
+                          {verif.approvedLevel && verif.approvedLevel !== verif.requestedLevel && (
+                            <span className={`text-[10px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                              Approved: {verif.approvedLevel}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Evidence Links */}
                       <td className="py-4 px-4 space-x-2">
-                        {verif.githubUrl && (
+                        {getSafeHref(verif.githubUrl) && (
                           <a
-                            href={verif.githubUrl}
+                            href={getSafeHref(verif.githubUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`inline-flex items-center gap-1 transition-colors ${isLight ? 'text-slate-500 hover:text-slate-900' : 'text-gray-400 hover:text-white'}`}
@@ -219,9 +242,9 @@ export const AdminVerification = () => {
                             <Code2 className="w-3.5 h-3.5" />
                           </a>
                         )}
-                        {verif.portfolioUrl && (
+                        {getSafeHref(verif.portfolioUrl) && (
                           <a
-                            href={verif.portfolioUrl}
+                            href={getSafeHref(verif.portfolioUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
@@ -323,12 +346,46 @@ export const AdminVerification = () => {
               </div>
             </div>
 
-            {/* Requested Level Badge */}
-            <div className={`flex items-center justify-between p-3.5 rounded-2xl border ${
+            {/* Requested & Adjustable Approved Level */}
+            <div className={`p-3.5 rounded-2xl border space-y-3 ${
               isLight ? 'bg-slate-50 border-slate-200' : 'bg-gray-900/60 border-gray-800'
             }`}>
-              <span className={`text-xs font-medium ${isLight ? 'text-slate-600' : 'text-gray-400'}`}>Requested Verification Level:</span>
-              <ExperienceBadge level={selectedVerification.requestedLevel} size="md" />
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-medium ${isLight ? 'text-slate-600' : 'text-gray-400'}`}>Requested Level:</span>
+                <ExperienceBadge level={selectedVerification.requestedLevel} size="md" />
+              </div>
+
+              <div className={`pt-2.5 border-t space-y-2 ${isLight ? 'border-slate-200' : 'border-gray-800'}`}>
+                <label className={`text-xs font-semibold block ${isLight ? 'text-slate-700' : 'text-gray-300'}`}>
+                  Approve At Level (you can lower it based on their profile)
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['Beginner', 'Intermediate', 'Advanced'].map((lvl) => {
+                    const isSelected = approvedLevel === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setApprovedLevel(lvl)}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm shadow-indigo-500/30'
+                            : isLight
+                              ? 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                              : 'bg-gray-950/60 text-gray-300 border-gray-800 hover:border-indigo-500/50'
+                        }`}
+                      >
+                        {lvl}
+                      </button>
+                    );
+                  })}
+                </div>
+                {approvedLevel !== selectedVerification.requestedLevel && (
+                  <p className={`text-[11px] font-medium ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
+                    Will verify at <strong>{approvedLevel}</strong> instead of requested <strong>{selectedVerification.requestedLevel}</strong>. The student will be notified.
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Evidence Description */}
@@ -345,10 +402,10 @@ export const AdminVerification = () => {
             <div className="space-y-2">
               <label className={`text-xs font-semibold ${isLight ? 'text-slate-700' : 'text-gray-300'}`}>Verified Project & Profile Links</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {selectedVerification.githubUrl && (
+                {getSafeHref(selectedVerification.githubUrl) && (
                   <SpatialCard
                     as="a"
-                    href={selectedVerification.githubUrl}
+                    href={getSafeHref(selectedVerification.githubUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     hover
@@ -365,10 +422,10 @@ export const AdminVerification = () => {
                   </SpatialCard>
                 )}
 
-                {selectedVerification.portfolioUrl && (
+                {getSafeHref(selectedVerification.portfolioUrl) && (
                   <SpatialCard
                     as="a"
-                    href={selectedVerification.portfolioUrl}
+                    href={getSafeHref(selectedVerification.portfolioUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     hover
@@ -385,11 +442,14 @@ export const AdminVerification = () => {
                   </SpatialCard>
                 )}
 
-                {selectedVerification.projectLinks?.map((link, idx) => (
+                {selectedVerification.projectLinks?.map((link, idx) => {
+                  const safeLink = getSafeHref(link);
+                  if (!safeLink) return null;
+                  return (
                   <SpatialCard
                     key={idx}
                     as="a"
-                    href={link}
+                    href={safeLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     hover
@@ -400,11 +460,12 @@ export const AdminVerification = () => {
                   >
                     <span className="flex items-center gap-2 truncate">
                       <ExternalLink className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                      {link}
+                      {safeLink}
                     </span>
                     <ExternalLink className="w-3.5 h-3.5 text-gray-400 group-hover:text-indigo-400 shrink-0 transition-colors" />
                   </SpatialCard>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

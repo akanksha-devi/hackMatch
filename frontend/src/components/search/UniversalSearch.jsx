@@ -440,20 +440,20 @@ export const UniversalSearch = ({ isOpen: externalOpen = false, onClose }) => {
   return (
     <div
       ref={containerRef}
-      className="relative z-30 flex items-center justify-center shrink-0"
+      className="relative z-30 flex items-center justify-center w-full min-w-0"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* =========================================================================
           INLINE SEARCH CAPSULE (Desktop)
-          Compact at rest (h-10, w-48 to w-60) -> Expands smoothly in-place (w-72 to w-96)
+          Strictly fills its navbar slot without ever overflowing sibling links
           ========================================================================= */}
       <div
-        className={`group relative flex items-center h-10 ${RADIUS.control} border transition-all duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] select-none box-border ${
+        className={`group relative flex items-center h-10 w-full min-w-0 ${RADIUS.control} border transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none box-border ${
           isCapsuleExpanded
-            ? 'w-56 sm:w-60 lg:w-68 xl:w-72 bg-white/75 dark:bg-slate-900/50 border-indigo-500/60 dark:border-indigo-400/50 shadow-[0_0_20px_-3px_rgba(99,102,241,0.25),inset_0_1px_0_rgba(255,255,255,0.25)] ring-2 ring-indigo-500/20'
-            : 'w-36 sm:w-40 lg:w-44 xl:w-52 bg-white/50 dark:bg-slate-900/40 hover:bg-white/70 dark:hover:bg-slate-900/55 border-slate-200/80 dark:border-white/12 hover:border-indigo-400/60 dark:hover:border-indigo-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]'
-        } backdrop-blur-xl px-3 gap-2.5`}
+            ? 'bg-white/90 dark:bg-slate-900/80 border-indigo-500/70 dark:border-indigo-400/60 shadow-[0_0_20px_-3px_rgba(99,102,241,0.25),inset_0_1px_0_rgba(255,255,255,0.25)] ring-2 ring-indigo-500/20'
+            : 'bg-white/60 dark:bg-slate-900/45 hover:bg-white/80 dark:hover:bg-slate-900/65 border-slate-200/80 dark:border-white/12 hover:border-indigo-400/60 dark:hover:border-indigo-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]'
+        } backdrop-blur-xl px-3 gap-2`}
       >
         <SpatialAnimatedIcon
           icon={Search}
@@ -475,7 +475,7 @@ export const UniversalSearch = ({ isOpen: externalOpen = false, onClose }) => {
             setIsFocused(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder={isCapsuleExpanded ? 'Search hackathons, peers, requests...' : 'Search anything...'}
+          placeholder={isCapsuleExpanded ? 'Search hackathons, peers...' : 'Search...'}
           className="w-full bg-transparent text-xs sm:text-sm font-medium placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none text-slate-900 dark:text-white truncate"
           aria-label="Universal Search"
           aria-expanded={isDropdownOpen}
@@ -500,7 +500,7 @@ export const UniversalSearch = ({ isOpen: externalOpen = false, onClose }) => {
             <SpatialAnimatedIcon icon={X} animation="cross" trigger="parent-hover" className="w-3.5 h-3.5" />
           </button>
         ) : (
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/10 border border-slate-300/50 dark:border-white/10 text-slate-500 dark:text-gray-400 shrink-0 select-none">
+          <kbd className="hidden xl:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/10 border border-slate-300/50 dark:border-white/10 text-slate-500 dark:text-gray-400 shrink-0 select-none">
             {isMac ? '⌘K' : 'Ctrl+K'}
           </kbd>
         )}
@@ -515,7 +515,7 @@ export const UniversalSearch = ({ isOpen: externalOpen = false, onClose }) => {
           ref={dropdownRef}
           role="listbox"
           aria-label="Search suggestions and results"
-          className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[360px] sm:w-[420px] max-w-[90vw] rounded-2xl z-50 overflow-hidden liquid-glass-floating border border-slate-200/80 dark:border-white/14 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200 ease-out text-slate-900 dark:text-slate-100"
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-2.5 w-[380px] sm:w-[440px] max-w-[92vw] rounded-2xl z-50 overflow-hidden bg-white/95 dark:bg-[#0b1022]/96 backdrop-blur-2xl border border-slate-200/90 dark:border-white/15 shadow-[0_24px_60px_-12px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75)] animate-in fade-in slide-in-from-top-2 duration-200 ease-out text-slate-900 dark:text-slate-100"
         >
           {/* Top Decorative Ambient Glass Rim Highlight matching SpatialCard */}
           <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-white/30 via-indigo-400/40 to-cyan-400/30 dark:from-white/20 dark:via-indigo-300/30 dark:to-cyan-300/20 opacity-80 pointer-events-none" />

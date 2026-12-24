@@ -1,6 +1,51 @@
 import Hackathon from '../models/Hackathon.js';
 import TeamRequest from '../models/TeamRequest.js';
-import { safeRegex, escapeRegex } from '../utils/sanitize.js';
+import User from '../models/User.js';
+import AuditLog from '../models/AuditLog.js';
+import { createNotification } from '../services/notificationService.js';
+import { safeRegex, escapeRegex, isSafeExternalUrl } from '../utils/sanitize.js';
+
+/**
+ * Validates that hackathon dates (when provided) are valid, not in the past, and logically ordered.
+ */
+const validateHackathonDates = ({ startDate, endDate, registrationDeadline }) => {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const parseDate = (val, label) => {
+    if (val === undefined || val === null || val === '') return { date: null };
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) {
+      return { error: `Invalid ${label}. Please select a valid date.` };
+    }
+    return { date: d };
+  };
+
+  const s = parseDate(startDate, 'start date');
+  if (s.error) return s.error;
+  const e = parseDate(endDate, 'end date');
+  if (e.error) return e.error;
+  const r = parseDate(registrationDeadline, 'registration deadline');
+  if (r.error) return r.error;
+
+  if (s.date && s.date < startOfToday) {
+    return 'Start date cannot be in the past.';
+  }
+  if (e.date && e.date < startOfToday) {
+    return 'End date cannot be in the past.';
+  }
+  if (r.date && r.date < startOfToday) {
+    return 'Registration deadline cannot be in the past.';
+  }
+  if (s.date && e.date && e.date < s.date) {
+    return 'End date cannot be earlier than start date.';
+  }
+  if (r.date && e.date && r.date > e.date) {
+    return 'Registration deadline cannot be after the end date.';
+  }
+
+  return null;
+};
 
 /**
  * @route   GET /api/hackathons
@@ -13,8 +58,8 @@ export const getHackathons = async (req, res) => {
     const filter = {};
 
     // 1. Status & Timeline Filtering
-    const timeline = req.query.timeline;
-    const statusQuery = req.query.status;
+    const timeline = typeof req.query.timeline === 'string' ? req.query.timeline : undefined;
+    const statusQuery = typeof req.query.status === 'string' ? req.query.status : undefined;
 
     if (statusQuery && statusQuery !== 'All') {
       filter.status = statusQuery;
@@ -54,7 +99,7 @@ export const getHackathons = async (req, res) => {
     }
 
     // 3. Source Filtering
-    if (req.query.source && req.query.source !== 'All') {
+    if (typeof req.query.source === 'string' && req.query.source && req.query.source !== 'All') {
       if (req.query.source === 'external') {
         filter.isExternal = true;
       } else if (req.query.source === 'manual') {
@@ -64,7 +109,7 @@ export const getHackathons = async (req, res) => {
       }
     }
 
-    if (req.query.mode && req.query.mode !== 'All') {
+    if (typeof req.query.mode === 'string' && req.query.mode && req.query.mode !== 'All') {
       filter.mode = req.query.mode;
     }
 
@@ -173,15 +218,18 @@ export const getHackathonById = async (req, res) => {
     }
 
     // Fetch team requests for this hackathon
-    // Respect college isolation for students!
-    const reqFilter = { hackathon: hackathon._id };
-    if (req.user && req.user.role !== 'superAdmin') {
-      reqFilter.collegeId = req.user.collegeId?._id || req.user.collegeId;
-    }
+    // Respect college isolation for students and protect private requests from unauthenticated access
+    let teamRequests = [];
+    if (req.user) {
+      const reqFilter = { hackathon: hackathon._id };
+      if (req.user.role !== 'superAdmin') {
+        reqFilter.collegeId = req.user.collegeId?._id || req.user.collegeId;
+      }
 
-    const teamRequests = await TeamRequest.find(reqFilter)
-      .populate('postedBy', 'name email avatarUrl experienceLevel skills')
-      .sort({ createdAt: -1 });
+      teamRequests = await TeamRequest.find(reqFilter)
+        .populate('postedBy', 'name email avatarUrl experienceLevel skills')
+        .sort({ createdAt: -1 });
+    }
 
     res.json({
       success: true,
@@ -225,10 +273,32 @@ export const createHackathon = async (req, res) => {
     }
 
     const isSuperAdmin = req.user.role === 'superAdmin';
+    const isCollegeAdmin = req.user.role === 'collegeAdmin';
+    const isStudent = !isSuperAdmin && !isCollegeAdmin;
+
+    // Validate dates cannot be in the past and are logically ordered
+    const dateError = validateHackathonDates({ startDate, endDate, registrationDeadline });
+    if (dateError) {
+      return res.status(400).json({
+        success: false,
+        message: dateError,
+      });
+    }
+
     // STRICT TENANT ISOLATION: Non-superAdmins can ONLY create College-scoped hackathons affiliated with their own institution
     const hackathonVisibility = isSuperAdmin && visibility === 'Global' ? 'Global' : 'College';
     const userCollegeId = req.user.collegeId?._id || req.user.collegeId;
     const assignedCollegeId = hackathonVisibility === 'College' ? userCollegeId : null;
+    // Students require admin approval before their hackathon goes live
+    const initialStatus = isStudent ? 'Pending' : 'Active';
+
+    const cleanRegistrationLink = typeof registrationLink === 'string' ? registrationLink.trim() : '';
+    if (cleanRegistrationLink && !isSafeExternalUrl(cleanRegistrationLink)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid registrationLink: Must be a valid http:// or https:// URL.',
+      });
+    }
 
     const hackathon = await Hackathon.create({
       title: title.trim(),
@@ -236,16 +306,41 @@ export const createHackathon = async (req, res) => {
       organizer: typeof organizer === 'string' ? organizer.trim() : '',
       mode: mode && ['Online', 'Offline', 'Hybrid'].includes(mode) ? mode : 'Online',
       location: typeof location === 'string' ? location.trim() : '',
-      startDate,
-      endDate,
-      registrationDeadline,
-      registrationLink: typeof registrationLink === 'string' ? registrationLink.trim() : '',
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      registrationDeadline: registrationDeadline || undefined,
+      registrationLink: cleanRegistrationLink,
       tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
       visibility: hackathonVisibility,
       collegeId: assignedCollegeId,
       postedBy: req.user._id,
-      status: 'Active',
+      status: initialStatus,
     });
+
+    // Notify campus admins when a student submits a hackathon for approval
+    if (isStudent && assignedCollegeId) {
+      try {
+        const campusAdmins = await User.find({
+          collegeId: assignedCollegeId,
+          role: 'collegeAdmin',
+          status: 'Active',
+        }).select('_id');
+        for (const admin of campusAdmins) {
+          await createNotification({
+            recipient: admin._id,
+            actor: req.user._id,
+            collegeId: assignedCollegeId,
+            type: 'HACKATHON_SUBMITTED',
+            title: 'Hackathon Pending Approval',
+            message: `${req.user.name} submitted "${hackathon.title}" for approval.`,
+            link: '/admin/hackathons',
+            metadata: { hackathonId: hackathon._id },
+          });
+        }
+      } catch (notifErr) {
+        console.error('[Hackathon Approval Notification Error]:', notifErr.message);
+      }
+    }
 
     const populated = await Hackathon.findById(hackathon._id)
       .populate('collegeId', 'name code')
@@ -253,7 +348,9 @@ export const createHackathon = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Hackathon listing created successfully',
+      message: isStudent
+        ? 'Hackathon submitted for admin approval! It will go live once reviewed.'
+        : 'Hackathon listing created successfully',
       hackathon: populated,
     });
   } catch (error) {
@@ -305,6 +402,20 @@ export const updateHackathon = async (req, res) => {
       visibility,
     } = req.body;
 
+    if (startDate !== undefined || endDate !== undefined || registrationDeadline !== undefined) {
+      const dateError = validateHackathonDates({
+        startDate: startDate !== undefined ? startDate : undefined,
+        endDate: endDate !== undefined ? endDate : undefined,
+        registrationDeadline: registrationDeadline !== undefined ? registrationDeadline : undefined,
+      });
+      if (dateError) {
+        return res.status(400).json({
+          success: false,
+          message: dateError,
+        });
+      }
+    }
+
     if (title !== undefined && typeof title === 'string') hackathon.title = title.trim();
     if (description !== undefined && typeof description === 'string') hackathon.description = description.trim();
     if (organizer !== undefined && typeof organizer === 'string') hackathon.organizer = organizer.trim();
@@ -314,13 +425,23 @@ export const updateHackathon = async (req, res) => {
     if (endDate !== undefined) hackathon.endDate = endDate;
     if (registrationDeadline !== undefined) hackathon.registrationDeadline = registrationDeadline;
     if (registrationLink !== undefined && typeof registrationLink === 'string') {
-      hackathon.registrationLink = registrationLink.trim();
+      const cleanLink = registrationLink.trim();
+      if (cleanLink && !isSafeExternalUrl(cleanLink)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid registrationLink: Must be a valid http:// or https:// URL.',
+        });
+      }
+      hackathon.registrationLink = cleanLink;
     }
     if (Array.isArray(tags)) {
       hackathon.tags = tags.map((t) => String(t).trim()).filter(Boolean);
     }
+    // Only superAdmin/collegeAdmin (via review endpoint) can approve Pending hackathons
     if (status !== undefined && ['Active', 'Inactive'].includes(status)) {
-      hackathon.status = status;
+      if (isSuperAdmin || req.user.role === 'collegeAdmin' || hackathon.status !== 'Pending') {
+        hackathon.status = status;
+      }
     }
     // Only superAdmin can change visibility to Global
     if (isSuperAdmin && visibility && ['Global', 'College'].includes(visibility)) {
@@ -379,6 +500,100 @@ export const deleteHackathon = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || 'Error deleting hackathon',
+    });
+  }
+};
+
+/**
+ * @route   PATCH /api/hackathons/:id/review
+ * @desc    Approve or reject a student-submitted hackathon
+ * @access  Private (CollegeAdmin of same college or SuperAdmin)
+ */
+export const reviewHackathon = async (req, res) => {
+  try {
+    const isSuperAdmin = req.user.role === 'superAdmin';
+    const isCollegeAdmin = req.user.role === 'collegeAdmin';
+
+    if (!isSuperAdmin && !isCollegeAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only administrators can approve or reject hackathons.',
+      });
+    }
+
+    const { status, reviewNote } = req.body;
+    if (!['Active', 'Rejected'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status must be either "Active" (approve) or "Rejected".',
+      });
+    }
+
+    const hackathon = await Hackathon.findById(req.params.id);
+    if (!hackathon) {
+      return res.status(404).json({
+        success: false,
+        message: 'Hackathon not found',
+      });
+    }
+
+    if (!isSuperAdmin) {
+      const adminColId = (req.user.collegeId?._id || req.user.collegeId)?.toString();
+      const hackColId = (hackathon.collegeId?._id || hackathon.collegeId)?.toString();
+      if (!adminColId || !hackColId || adminColId !== hackColId) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: You can only review hackathons submitted under your college.',
+        });
+      }
+    }
+
+    const cleanNote = typeof reviewNote === 'string' ? reviewNote.trim() : '';
+    hackathon.status = status;
+    hackathon.reviewNote = cleanNote;
+    hackathon.reviewedBy = req.user._id;
+    hackathon.reviewedAt = new Date();
+    await hackathon.save();
+
+    await AuditLog.create({
+      actor: req.user._id,
+      role: req.user.role,
+      action: status === 'Active' ? 'HACKATHON_APPROVED' : 'HACKATHON_REJECTED',
+      targetType: 'Hackathon',
+      targetId: hackathon._id.toString(),
+      collegeId: hackathon.collegeId || null,
+      details: { title: hackathon.title, status, reviewNote: cleanNote },
+    });
+
+    if (hackathon.postedBy) {
+      try {
+        await createNotification({
+          recipient: hackathon.postedBy,
+          actor: req.user._id,
+          collegeId: hackathon.collegeId || null,
+          type: status === 'Active' ? 'HACKATHON_APPROVED' : 'HACKATHON_REJECTED',
+          title: status === 'Active' ? 'Hackathon Approved ✓' : 'Hackathon Submission Rejected',
+          message:
+            status === 'Active'
+              ? `Your hackathon "${hackathon.title}" has been approved and is now live!`
+              : `Your hackathon "${hackathon.title}" was not approved.${cleanNote ? ` Note: ${cleanNote}` : ''}`,
+          link: status === 'Active' ? `/hackathons/${hackathon._id}` : '/hackathons',
+          metadata: { hackathonId: hackathon._id, reviewNote: cleanNote },
+        });
+      } catch (notifErr) {
+        console.error('[Hackathon Review Notification Error]:', notifErr.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: status === 'Active' ? 'Hackathon approved and published.' : 'Hackathon submission rejected.',
+      hackathon,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error reviewing hackathon',
     });
   }
 };

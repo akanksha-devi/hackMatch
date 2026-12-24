@@ -159,11 +159,11 @@ export const getAdminStudents = async (req, res) => {
 
     if (!isSuperAdmin) {
       filter.collegeId = req.user.collegeId?._id || req.user.collegeId;
-    } else if (req.query.collegeId) {
+    } else if (typeof req.query.collegeId === 'string' && req.query.collegeId) {
       filter.collegeId = req.query.collegeId;
     }
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && ['Active', 'Inactive'].includes(req.query.status)) {
       filter.status = req.query.status;
     }
 
@@ -265,11 +265,11 @@ export const getAdminTeamRequests = async (req, res) => {
 
     if (!isSuperAdmin) {
       filter.collegeId = req.user.collegeId?._id || req.user.collegeId;
-    } else if (req.query.collegeId) {
+    } else if (typeof req.query.collegeId === 'string' && req.query.collegeId) {
       filter.collegeId = req.query.collegeId;
     }
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && ['Open', 'Closed'].includes(req.query.status)) {
       filter.status = req.query.status;
     }
 
@@ -670,7 +670,7 @@ export const toggleCollegeAdminStatus = async (req, res) => {
           type: 'ADMIN_DEACTIVATED',
           title: 'Admin Account Deactivated',
           message: 'Your college administrator account has been deactivated by Super Admin.',
-          link: '/admin/login',
+          link: '/login',
           metadata: { collegeId },
         });
       } catch (notifErr) {
