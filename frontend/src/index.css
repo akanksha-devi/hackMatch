@@ -1397,3 +1397,36 @@ nav, aside, main, .glass-panel {
     transform: rotate(180deg) !important;
   }
 }
+
+/* ============================================================================
+   GPU-COMPOSITED VIEW TRANSITION FOR ZERO-STUTTER THEME SWITCHING
+   ============================================================================ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-circle-reveal 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-ripple-radius, 150vmax) at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation-duration: 120ms;
+  }
+}

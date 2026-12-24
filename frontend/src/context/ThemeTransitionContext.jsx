@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { useTheme } from './ThemeContext';
 
 const ThemeTransitionContext = createContext({
@@ -12,21 +13,25 @@ const ThemeTransitionContext = createContext({
   transitionRef: { current: null },
 });
 
+/**
+ * ThemeTransitionProvider — Zero-stutter, GPU-composited theme switching.
+ *
+ * Uses the native View Transitions API when available for effortless 60–120fps
+ * hardware-accelerated transitions without hammering React with 60fps state updates.
+ * Falls back to a lightweight CSS transform/opacity fade on older browsers.
+ */
 export const ThemeTransitionProvider = ({ children }) => {
   const { resolvedTheme, setTheme } = useTheme();
 
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionProgress, setTransitionProgress] = useState(0);
-  const [collapseAmount, setCollapseAmount] = useState(0);
   const [rippleOrigin, setRippleOrigin] = useState({ x: 0, y: 0 });
   const [targetTheme, setTargetTheme] = useState(resolvedTheme === 'dark' ? 'light' : 'dark');
   const [fromTheme, setFromTheme] = useState(resolvedTheme);
 
-  // High-performance shared ref for 60fps WebGL canvas access without React re-render overhead
   const transitionRef = useRef({
     active: false,
     startTime: 0,
-    duration: 1050,
+    duration: 380,
     progress: 0,
     collapseAmount: 0,
     targetTheme: 'light',
@@ -35,110 +40,87 @@ export const ThemeTransitionProvider = ({ children }) => {
     themeSwitched: false,
   });
 
-  const animFrameRef = useRef(null);
+  const timerRef = useRef(null);
 
-  // Check system prefers-reduced-motion
   const isReducedMotion = useCallback(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }, []);
 
+  const applyThemeImmediate = useCallback((nextTheme) => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.classList.remove('dark', 'light');
+      root.classList.add(nextTheme);
+      root.setAttribute('data-theme', nextTheme);
+      root.style.colorScheme = nextTheme;
+    }
+    setTheme(nextTheme);
+  }, [setTheme]);
+
   const startTransition = useCallback((originPoint) => {
-    // Prevent overlapping transitions
     if (transitionRef.current.active) return;
 
     const reduced = isReducedMotion();
-    const duration = reduced ? 220 : 1050;
     const currentTheme = resolvedTheme;
     const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-    // Default origin to center if not provided
     const origin = originPoint || {
       x: typeof window !== 'undefined' ? window.innerWidth / 2 : 0,
       y: typeof window !== 'undefined' ? window.innerHeight / 2 : 0,
     };
 
+    transitionRef.current.active = true;
+    transitionRef.current.fromTheme = currentTheme;
+    transitionRef.current.targetTheme = nextTheme;
+    transitionRef.current.origin = origin;
+
+    // Preferred path: Native View Transitions API (pure GPU compositor, zero stutter)
+    if (!reduced && typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+      const maxRadius = Math.hypot(
+        Math.max(origin.x, window.innerWidth - origin.x),
+        Math.max(origin.y, window.innerHeight - origin.y)
+      );
+
+      document.documentElement.style.setProperty('--theme-origin-x', `${origin.x}px`);
+      document.documentElement.style.setProperty('--theme-origin-y', `${origin.y}px`);
+      document.documentElement.style.setProperty('--theme-ripple-radius', `${maxRadius}px`);
+
+      const vt = document.startViewTransition(() => {
+        flushSync(() => {
+          applyThemeImmediate(nextTheme);
+        });
+      });
+
+      vt.finished.finally(() => {
+        transitionRef.current.active = false;
+      });
+      return;
+    }
+
+    // Lightweight fallback: zero per-frame React re-renders
     setRippleOrigin(origin);
     setFromTheme(currentTheme);
     setTargetTheme(nextTheme);
     setIsTransitioning(true);
-    setTransitionProgress(0);
-    setCollapseAmount(0);
 
-    const now = performance.now();
-    transitionRef.current = {
-      active: true,
-      startTime: now,
-      duration,
-      progress: 0,
-      collapseAmount: 0,
-      targetTheme: nextTheme,
-      fromTheme: currentTheme,
-      origin,
-      themeSwitched: false,
-      isReduced: reduced,
-    };
+    const switchDelay = reduced ? 0 : 120;
+    const endDelay = reduced ? 160 : 380;
 
-    const animate = (timestamp) => {
-      const elapsed = timestamp - transitionRef.current.startTime;
-      const rawProgress = Math.min(1, Math.max(0, elapsed / duration));
+    if (timerRef.current) clearTimeout(timerRef.current);
 
-      // Calculate organic collapse amount:
-      // In normal mode:
-      // 0.0 - 0.45: rises from 0 to 1 (particles collapse into core)
-      // 0.45 - 0.60: stays at peak 1.0 (energy core peak)
-      // 0.60 - 1.00: falls from 1 to 0 (particles expand outward into new theme)
-      let collapse = 0;
-      if (reduced) {
-        collapse = rawProgress < 0.5 ? rawProgress * 2 * 0.15 : (1 - rawProgress) * 2 * 0.15;
-      } else {
-        if (rawProgress < 0.45) {
-          // Smooth acceleration curve (ease-in-out)
-          const p = rawProgress / 0.45;
-          collapse = 0.5 * (1 - Math.cos(p * Math.PI));
-        } else if (rawProgress <= 0.6) {
-          collapse = 1.0;
-        } else {
-          // Elastic / smooth release
-          const p = (rawProgress - 0.6) / 0.4;
-          collapse = 0.5 * (1 + Math.cos(p * Math.PI));
-        }
-      }
+    setTimeout(() => {
+      applyThemeImmediate(nextTheme);
+    }, switchDelay);
 
-      transitionRef.current.progress = rawProgress;
-      transitionRef.current.collapseAmount = collapse;
+    timerRef.current = setTimeout(() => {
+      transitionRef.current.active = false;
+      setIsTransitioning(false);
+    }, endDelay);
+  }, [resolvedTheme, applyThemeImmediate, isReducedMotion]);
 
-      // Visual Transition Point: switch DOM theme at ~52% (550ms into transition)
-      const switchPoint = reduced ? 0.4 : 0.52;
-      if (rawProgress >= switchPoint && !transitionRef.current.themeSwitched) {
-        transitionRef.current.themeSwitched = true;
-        setTheme(nextTheme);
-      }
-
-      // Update coarse state for React components every few frames
-      setTransitionProgress(rawProgress);
-      setCollapseAmount(collapse);
-
-      if (rawProgress < 1) {
-        animFrameRef.current = requestAnimationFrame(animate);
-      } else {
-        // Transition Completed
-        transitionRef.current.active = false;
-        setIsTransitioning(false);
-        setTransitionProgress(1);
-        setCollapseAmount(0);
-      }
-    };
-
-    animFrameRef.current = requestAnimationFrame(animate);
-  }, [resolvedTheme, setTheme, isReducedMotion]);
-
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
@@ -146,8 +128,8 @@ export const ThemeTransitionProvider = ({ children }) => {
     <ThemeTransitionContext.Provider
       value={{
         isTransitioning,
-        transitionProgress,
-        collapseAmount,
+        transitionProgress: isTransitioning ? 1 : 0,
+        collapseAmount: 0,
         rippleOrigin,
         targetTheme,
         fromTheme,
