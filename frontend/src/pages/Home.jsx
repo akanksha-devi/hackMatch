@@ -29,7 +29,7 @@ export const Home = () => {
   const { isAuthenticated } = useAuth();
   const isLight = theme === 'light';
   const [hackathons, setHackathons] = useState([]);
-  const [totalHackathons, setTotalHackathons] = useState(0);
+  const [totalHackathons, setTotalHackathons] = useState(null);
   const [teamRequests, setTeamRequests] = useState([]);
   const [users, setUsers] = useState([]);
 
@@ -88,7 +88,7 @@ export const Home = () => {
               <Trophy className="w-5 h-5" />
             </div>
             <div className={`text-3xl font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              {totalHackathons > 0 ? `${totalHackathons}` : '19'}
+              {totalHackathons === null ? '—' : totalHackathons}
             </div>
             <div className={`text-xs ${isLight ? 'text-slate-500' : 'text-gray-400'} font-medium`}>Active Hackathons</div>
           </SpatialCard>
